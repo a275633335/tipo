@@ -1,0 +1,91 @@
+name: release-windows
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag 标签（不存在则自动创建）
+        required: true
+        default: 'v0.1.0'
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+
+      - name: Setup stable Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Rust build artifacts
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: './src-tauri -> target'
+
+      - name: Use crates.io directly on GitHub runner
+        shell: pwsh
+        run: |
+          if (Test-Path .cargo/config.toml) {
+            Move-Item .cargo/config.toml .cargo/config.toml.cn-mirror-bak -Force
+          }
+
+      - name: Install npm dependencies (locked)
+        run: npm ci
+
+      - name: Frontend unit tests (Vitest)
+        run: npm test
+
+      - name: Rust file-safety tests on real Windows (MoveFileExW etc.)
+        run: cargo test --manifest-path src-tauri/Cargo.toml
+
+      - name: Build Tauri Release for Windows (NSIS installer + app exe)
+        run: npx tauri build --bundles nsis
+
+      - name: Collect standalone exe and NSIS installer
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path release-assets | Out-Null
+          if (-not (Test-Path "src-tauri/target/release/markdown-editor.exe")) {
+            throw "Target exe not found!"
+          }
+          Copy-Item "src-tauri/target/release/markdown-editor.exe" "release-assets/Markdown-Editor-v0.1.0-windows-x64.exe" -Force
+          $setup = Get-ChildItem "src-tauri/target/release/bundle/nsis/*-setup.exe" | Select-Object -First 1
+          if (-not $setup) {
+            throw "NSIS installer exe not found!"
+          }
+          Copy-Item $setup.FullName "release-assets/Markdown-Editor-v0.1.0-windows-x64-setup.exe" -Force
+          Get-FileHash release-assets/*.exe -Algorithm SHA256 | Format-Table -AutoSize
+          Get-ChildItem release-assets/*.exe | ForEach-Object {
+            $bytes = [System.IO.File]::ReadAllBytes($_.FullName)[0..1]
+            if ($bytes[0] -ne 0x4D -or $bytes[1] -ne 0x5A) { throw "Not a PE executable: $($_.Name)" }
+            Write-Host "$($_.Name): $($_.Length) bytes, PE MZ header OK"
+          }
+
+      - name: Upload Windows executables to GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.event.inputs.tag }}
+          name: Markdown Editor ${{ github.event.inputs.tag }}
+          body: |
+            轻量级 Markdown 桌面编辑器构建产物。
+
+            ### 下载说明
+            - **macOS（Apple Silicon / M 系列芯片）**：下载 `Markdown-Editor-v0.1.0-macos-arm64.dmg`（拖入“应用程序”安装）或 `.zip` 免安装包。首次打开若提示未验证开发者，右键选择“打开”。
+            - **Windows x64**：
+              - `Markdown-Editor-v0.1.0-windows-x64-setup.exe`：NSIS 安装程序（自动创建开始菜单入口并注册 `.md` 文件关联，推荐普通使用）；
+              - `Markdown-Editor-v0.1.0-windows-x64.exe`：单文件可执行程序（免安装直接运行；需系统已装 WebView2 Runtime，Windows 10/11 通常已内置）。若 Windows SmartScreen 提示，点击“仍要运行”。
+
+            构建均已通过单元测试与文件安全测试。
+          files: |
+            release-assets/*.exe
