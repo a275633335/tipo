@@ -1,0 +1,149 @@
+{
+  "environment": {
+    "measuredAt": "2026-12-24T15:37:15.161Z",
+    "chip": "Apple M2 Pro",
+    "model": "Mac14,9",
+    "memoryBytes": 17179869184,
+    "macosVersion": "27.3.1",
+    "macosBuild": "26C91",
+    "safariVersion": "27.3.1",
+    "node": "v24.18.0",
+    "profile": "Cargo release: opt-level=\"s\", lto=true, codegen-units=1, strip=true, panic=\"abort\"",
+    "binaryNote": "安装包体积与空闲内存样本取自完全默认特性打包出的 .app 内二进制；冷启动与交互计时使用同 release profile 编译并开启 perf-probe 特性（仅通过 Tauri invoke 导出页面内 performance.now() 计时）。"
+  },
+  "corpus": {
+    "size100k": 102551,
+    "size1m": 1048708
+  },
+  "summary": {
+    "coldStartWallSpawnToReady": {
+      "n": 20,
+      "min": 392.29,
+      "p50": 400.11,
+      "p95": 422.79,
+      "max": 734.68,
+      "mean": 415.75
+    },
+    "coldStartDomNavigationToEditable": {
+      "n": 20,
+      "min": 59,
+      "p50": 61,
+      "p95": 63,
+      "max": 63,
+      "mean": 61.25
+    },
+    "open1mIndependentColdProcess": {
+      "n": 5,
+      "min": 1550,
+      "p50": 1555,
+      "p95": 1565,
+      "max": 1566,
+      "mean": 1556.4
+    },
+    "open1mIndependentColdRuns": [
+      {
+        "run": 1,
+        "navigationToBlankEditableMs": 60,
+        "navigationTo1mFileOpenAndEditableMs": 1550,
+        "deferredSafetyAuditDurationMs": 468
+      },
+      {
+        "run": 2,
+        "navigationToBlankEditableMs": 62,
+        "navigationTo1mFileOpenAndEditableMs": 1561,
+        "deferredSafetyAuditDurationMs": 465
+      },
+      {
+        "run": 3,
+        "navigationToBlankEditableMs": 61,
+        "navigationTo1mFileOpenAndEditableMs": 1566,
+        "deferredSafetyAuditDurationMs": 466
+      },
+      {
+        "run": 4,
+        "navigationToBlankEditableMs": 60,
+        "navigationTo1mFileOpenAndEditableMs": 1550,
+        "deferredSafetyAuditDurationMs": 465
+      },
+      {
+        "run": 5,
+        "navigationToBlankEditableMs": 61,
+        "navigationTo1mFileOpenAndEditableMs": 1555,
+        "deferredSafetyAuditDurationMs": 464
+      }
+    ],
+    "idleMemoryTotalRssMedianMiB": 216.98,
+    "idleMemoryMainOnlyRssMedianMiB": 104.02,
+    "idleMemoryFootprintMedianMiB": 114.9,
+    "idleMemoryFootprintNote": "footprint 若在 macOS TCC 下不可读则为 measuredProcesses=0",
+    "bundle": {
+      "apps": [
+        {
+          "name": "Markdown Editor.app",
+          "path": "/Users/yulinping/ProgramCode/claudecode/test/src-tauri/target/release/bundle/macos/Markdown Editor.app",
+          "logicalBytes": 5717294,
+          "mib": 5.45,
+          "mainBinaryBytes": 5665808
+        }
+      ],
+      "dmgs": [
+        {
+          "name": "Markdown Editor_0.1.0_aarch64.dmg",
+          "path": "/Users/yulinping/ProgramCode/claudecode/test/src-tauri/target/release/bundle/dmg/Markdown Editor_0.1.0_aarch64.dmg",
+          "bytes": 3873520,
+          "mbDecimal": 3.87,
+          "mib": 3.69
+        }
+      ]
+    },
+    "bench": {
+      "input100k": {
+        "dispatchOnlyP50Ms": 0,
+        "dispatchOnlyP95Ms": 1,
+        "inputToPaintMaxMs": 34,
+        "inputToPaintP50Ms": 33,
+        "inputToPaintP95Ms": 34,
+        "method": "view.dispatch(insertText) 起算至随后双 requestAnimationFrame 回调返回",
+        "samples": 100
+      },
+      "kind": "bench",
+      "mainProcessRssKbMeasured": 111776,
+      "open100k": {
+        "domNodeCount": 693,
+        "openAndEditableMs": 136,
+        "outlineItemCount": 55,
+        "path": "/tmp/md-editor-perf/plain-100kb.txt.md",
+        "returned": true
+      },
+      "open1m": {
+        "domNodeCount": 6773,
+        "firstInputAfterOpenToPaintMs": 1961,
+        "modeAfterOpen": "visual",
+        "openAndEditableMs": 1949,
+        "returned": true
+      },
+      "outlineUpdate": {
+        "debounceConfiguredMs": 80,
+        "maxMs": 199,
+        "p50Ms": 173,
+        "p95Ms": 176.2,
+        "samples": 20
+      },
+      "stage": "done"
+    }
+  },
+  "targets": {
+    "coldStartWallP50Le1000": true,
+    "coldStartWallP95Le1500": true,
+    "coldStartDomP50Le1000": true,
+    "coldStartDomP95Le1500": true,
+    "dmgLe10MB": true,
+    "appLe10MB": true,
+    "idleTotalRssLe120MiB": false,
+    "idleTotalFootprintLe120MiB": true,
+    "input100kPaintP95Le50": true,
+    "open1mLe2000InSession": true,
+    "open1mIndependentColdP95Le2000": true,
+    "outlineP95Le200": true
+  }
+}

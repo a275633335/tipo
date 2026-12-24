@@ -16,7 +16,7 @@
 | 其它锁定版本 | TypeScript 5.9.3、Vite 8.4.6（Rolldown 1.6）、Vitest 5.1.2、refractor 5.0.0、katex 0.19.1、mermaid 13.0.0、codemirror 6.0.2、remark-math 6.0.0 |
 | 浏览器内核验证 | Playwright 1.66.1 自带 **WebKit build 2413**（模拟 macOS WKWebView 内核行为）与真实 Chromium |
 
-> 说明：M0 自动内核测试在 Playwright WebKit（引擎级 WebKit）执行；macOS 系统 WKWebView 真窗口启动验证在 M1 应用外壳完成后立即执行并在本报告与 M1 记录中补充实测结果。
+> 说明：M0 内核级自动测试在 Playwright WebKit（引擎级 WebKit）执行；macOS 系统 WKWebView **真实 Tauri 窗口**已在 M1 完成后补做完整端到端冒烟（见 2.6 节），结果 `pass: true`。
 
 ## 2. 关键验证结果
 
@@ -64,6 +64,18 @@
 - 恢复草稿 CRUD、路径穿越拒绝、损坏 JSON 不阻塞其余草稿恢复；
 - 粘贴图片连续 25 次写入不覆盖同名文件、扩展名白名单拦截；
 - `local-img` 协议拒绝 `../` 越界、符号链接越界与非图片扩展。
+
+### 2.6 macOS 系统 WKWebView 真实 Tauri 窗口冒烟（已完成）
+
+通过 `npm run tauri dev` 启动真实原生窗口（label `main`，原生尺寸 1080×760 居中），在真实 WKWebView 内运行正式前端控制器并通过 Tauri `invoke` 调用真实 Rust 命令，自动化结果存于 `docs/reports/tauri-smoke-report.json`（`pass: true`）：
+- CLI 参数中文+空格路径 `/tmp/md-tauri-smoke/外部 冒烟文档.md` 成功打开，原生窗口标题变为 `外部 冒烟文档.md — Markdown Editor`；
+- `local-img://localhost/...` 自定义协议在 WKWebView 中真实加载 32×32 PNG（`naturalWidth=32`）；远程图片零网络请求；
+- KaTeX 与 Mermaid 在 WKWebView 内按需加载渲染成功，`window` 无错误事件；
+- 编辑后 `saveInteractive()` 经 Rust 原子写保存落盘并清除 dirty；CodeMirror 6 源码切换与切回均保留文本；
+- Rust 发送 `menu-action: toggleTheme` 事件使前端真实切换主题；
+- 制造“本地未保存修改 + 磁盘外部修改”冲突：弹出冲突横幅、状态显示“外部修改冲突”，直接用 IPC 以旧 expected 指纹调用 `cmd_write_markdown_file`（force=false）被 Rust 拒绝返回 `kind: conflict`；点击“确认覆盖”按钮后磁盘写入本地内容且不含外部冲突文本。
+
+> 说明：macOS TCC 屏幕录制权限未授予终端，`screencapture` 报 `could not create image`，因此未伪造原生窗口像素截图；真实窗口尺寸与 DOM/渲染状态由 CoreGraphics 列表与 WKWebView `eval` 直接核实。
 
 ## 3. 测试执行摘要
 

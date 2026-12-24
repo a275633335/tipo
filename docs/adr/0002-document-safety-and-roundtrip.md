@@ -16,6 +16,7 @@
   - 会话与编辑器内部统一使用 `\n`。
   - 写盘编码在 Rust 内完成：目标 EOL 为 `crlf` 时把 `\n` 替换为 `\r\n`，按 `bom` 前置 UTF-8 BOM。
   - **混合换行明确策略**：文件从未编辑时永不写盘、原字节不变；一旦编辑保存，统一转换为 `preferredEol`（状态栏显示 `混合换行 → 统一为 LF/CRLF` 明示策略）。
+- **末尾换行约定保留**：`DocumentSession.endsWithNewline` 记录原文是否以换行结束；编辑保存时 `textForDisk` 在写盘字符串上补齐末尾换行（内存比较基准不追加，不会导致永远 dirty），避免产生 `\ No newline at end of file` diff 噪声。
 
 ### 2. 原子写入与冲突防护（`src-tauri/src/file_ops.rs`）
 
@@ -47,6 +48,7 @@
   - 规范化纯格式差异：内联引用链接到 URL/定义、脚注编号统一重映射、HTML/数学/fence 内容去外围空白、剥离 `position` 与非语义字段、保留 `start`/`align`/`checked`/`lang`/`meta`/`url`/`title`/`alt` 等真实语义属性；
   - 结构或属性不一致时返回中文原因与节点类型列表，`safe = false`；
   - 应用打开文件时若 `safe = false`，默认以**源码模式**打开并显示非阻塞横幅列出风险原因，用户可显式选择“仍尝试可视化编辑”（满足规范 5.1：无法保证安全时整篇使用源码模式）。
+- **大文档分级门禁（M4 性能实测驱动）**：当文档超过 `200,000` 字符时，首屏不在打开关键路径上同步执行全量 `serializeCanonical + assessRoundtrip`（否则 1MB 首开需 ~2045ms 超出 2s 目标）；先依靠 `preserveSource` 块级原文保留完成可视化挂载（未编辑时 `isDirty=false` 绝不写盘），并在打开后 30ms 的后台 tick 执行全量 AST 审计。若审计发现不安全：用户未编辑则自动切到源码保护原文（保持 clean）；用户已开始编辑则绝不回退覆盖其输入，只弹选择横幅。已用双引擎 E2E（`tests/e2e/large-safety.spec.ts`）验证，优化后 1MB 独立冷进程首开 P50 降至 1555ms。
 
 ## 后果
 
