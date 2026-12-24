@@ -26,13 +26,14 @@ export class DocumentSession {
   bom = false;
   eol: EolKind = 'lf';
   preferredEol: ConcreteEol = 'lf';
+  endsWithNewline = false;
   fingerprint: FileFingerprint | null = null;
   mode: EditorMode = 'visual';
   readonly = false;
   conflicted = false;
   revision = 0;
   savedRevision = 0;
-  readonly draftId: string;
+  draftId: string;
 
   private constructor(initialText: string) {
     this.originalText = initialText;
@@ -60,6 +61,7 @@ export class DocumentSession {
     this.bom = result.bom;
     this.eol = result.eol;
     this.preferredEol = result.preferredEol;
+    this.endsWithNewline = result.text.endsWith('\n');
     this.fingerprint = result.fingerprint;
     this.readonly = result.readonly;
     this.conflicted = false;
@@ -76,6 +78,15 @@ export class DocumentSession {
 
   get effectiveEol(): ConcreteEol {
     return this.eol === 'mixed' ? this.preferredEol : this.eol;
+  }
+
+  /**
+   * 写盘文本（LF）：仅保留原文件的末尾换行约定，不改变会话内存文本，避免污染 isDirty 比较。
+   */
+  textForDisk(text: string): string {
+    const lf = text.replace(/\r\n/g, '\n');
+    if (this.endsWithNewline && lf.length > 0 && !lf.endsWith('\n')) return `${lf}\n`;
+    return lf;
   }
 
   setText(text: string): void {

@@ -1,4 +1,4 @@
-import { Editor, defaultValueCtx, editorViewCtx, preserveSourceCtx, remarkStringifyOptionsCtx, rootAttrsCtx, rootCtx } from '@milkdown/core';
+import { Editor, defaultValueCtx, editorStateCtx, editorViewCtx, preserveSourceCtx, prosePluginsCtx, remarkStringifyOptionsCtx, rootAttrsCtx, rootCtx, serializerCtx } from '@milkdown/core';
 import type { Ctx } from '@milkdown/ctx';
 import { editorViewOptionsCtx } from '@milkdown/core';
 import type { EditorView } from '@milkdown/prose/view';
@@ -8,7 +8,7 @@ import { undo as historyUndo, redo as historyRedo } from '@milkdown/prose/histor
 import { listener, listenerConfigCtx, listenerCtx } from '@milkdown/plugin-listener';
 import { clipboard } from '@milkdown/plugin-clipboard';
 import { toggleEmphasisCommand, toggleStrongCommand } from '@milkdown/preset-commonmark';
-import { toggleStrikethroughCommand } from '@milkdown/preset-gfm';
+import { toggleStrikethroughCommand, taskCheckboxPlugin } from '@milkdown/preset-gfm';
 import { callCommand, getMarkdown, setMarkdown } from '@milkdown/utils';
 import { createMilkdownBasePlugins } from './markdownCore';
 import {
@@ -18,6 +18,8 @@ import {
   imageViewPlugin,
   safeLinkPlugin,
 } from './presentation';
+import { createSearchPlugin } from './searchPlugin';
+import { createImagePastePlugin, type ImagePasteHandler } from './imagePaste';
 
 export interface MarkdownEditorOptions {
   root: HTMLElement;
@@ -32,6 +34,8 @@ export interface MarkdownEditorOptions {
   resolveImageUrl?: (src: string) => string | null;
   onNotify?: (message: string) => void;
   isDark?: () => boolean;
+  onPasteImage?: ImagePasteHandler;
+  onImagePasteError?: (err: unknown) => void;
 }
 
 export class MarkdownEditor {
@@ -67,6 +71,10 @@ export class MarkdownEditor {
             'aria-label': 'Markdown 正文编辑区',
           },
         }));
+        ctx.update(prosePluginsCtx, (prev) => [
+          ...prev,
+          createSearchPlugin(),
+        ]);
         ctx.get(listenerCtx)
           .markdownUpdated((_ctx, markdown) => {
             options.onMarkdownUpdated?.(markdown);
@@ -83,6 +91,7 @@ export class MarkdownEditor {
       .use(createMilkdownBasePlugins(true))
       .use(listener)
       .use(clipboard)
+      .use(taskCheckboxPlugin)
       .use([
         createPresentationPlugin({
           openExternalUrl: options.openExternalUrl ?? (() => {}),
@@ -94,6 +103,9 @@ export class MarkdownEditor {
         imageViewPlugin,
         safeLinkPlugin,
         codeHighlightPlugin,
+        ...(options.onPasteImage
+          ? [createImagePastePlugin(options.onPasteImage, options.onImagePasteError)]
+          : []),
       ]);
 
     await editor.create();
@@ -106,6 +118,16 @@ export class MarkdownEditor {
 
   getMarkdown(): string {
     return this.editor.action(getMarkdown());
+  }
+
+  /**
+   * 不使用 preserveSource 原文回填的标准序列化结果：用于检测“一旦编辑某块就会丢失的结构”（如代码围栏 meta）。
+   */
+  serializeCanonical(): string {
+    return this.editor.action((ctx) => {
+      const state = ctx.get(editorStateCtx);
+      return ctx.get(serializerCtx)(state.doc);
+    });
   }
 
   flushListener(): void {

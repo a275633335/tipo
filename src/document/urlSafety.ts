@@ -50,6 +50,16 @@ function normalizePosixParts(parts: string[]): string {
   return out.join('/');
 }
 
+export function toLocalImageUrl(absPath: string, isWindows: boolean): string {
+  const normalized = absPath.replace(/\\/g, '/');
+  const encoded = normalized
+    .split('/')
+    .map((seg) => encodeURIComponent(seg).replace(/%3A/gi, ':'))
+    .join('/');
+  const scheme = isWindows ? 'http://local-img.localhost' : 'local-img://localhost';
+  return `${scheme}${encoded.startsWith('/') ? '' : '/'}${encoded}`;
+}
+
 export function resolveLocalImagePath(docPath: string | null, src: string): string | null {
   if (!docPath) return null;
   const clean = src.trim();

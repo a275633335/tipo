@@ -1,0 +1,512 @@
+.ProseMirror {
+  outline: none;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  word-break: break-word;
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  color: var(--fg);
+  caret-color: var(--accent);
+  min-height: 50vh;
+}
+
+.ProseMirror > :first-child {
+  margin-top: 0;
+}
+
+.ProseMirror h1,
+.ProseMirror h2,
+.ProseMirror h3,
+.ProseMirror h4,
+.ProseMirror h5,
+.ProseMirror h6 {
+  color: var(--fg);
+  font-weight: 650;
+  line-height: 1.32;
+  text-wrap: balance;
+  margin: 1.35em 0 0.55em;
+  letter-spacing: -0.01em;
+}
+.ProseMirror h1 {
+  font-size: 32px;
+  font-weight: 700;
+  margin-top: 0.6em;
+  margin-bottom: 0.6em;
+}
+.ProseMirror h2 {
+  font-size: 26px;
+  font-weight: 700;
+}
+.ProseMirror h3 {
+  font-size: 21px;
+  font-weight: 600;
+}
+.ProseMirror h4 {
+  font-size: 18px;
+  font-weight: 600;
+}
+.ProseMirror h5 {
+  font-size: 16px;
+  font-weight: 600;
+}
+.ProseMirror h6 {
+  font-size: 14px;
+  font-weight: 600;
+  color: color-mix(in srgb, var(--fg) 80%, var(--muted-fg));
+}
+
+.ProseMirror p {
+  margin: 0 0 var(--para-gap);
+  text-wrap: pretty;
+}
+
+.ProseMirror ul,
+.ProseMirror ol {
+  margin: 0 0 var(--para-gap);
+  padding-left: 1.55em;
+}
+.ProseMirror li {
+  margin: 0.22em 0;
+}
+.ProseMirror li > p {
+  margin: 0.22em 0;
+}
+.ProseMirror li::marker {
+  color: var(--muted-fg);
+}
+
+.ProseMirror li[data-item-type='task'] {
+  list-style: none;
+  position: relative;
+}
+.ProseMirror li[data-item-type='task'] > input.milkdown-task-checkbox {
+  position: absolute;
+  left: -1.45em;
+  top: 0.5em;
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+.ProseMirror li[data-item-type='task'] > input.milkdown-task-checkbox + p {
+  margin-top: 0.22em;
+}
+.ProseMirror input[type='checkbox'] {
+  accent-color: var(--accent);
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  vertical-align: middle;
+}
+
+.ProseMirror blockquote {
+  margin: 0 0 var(--para-gap);
+  padding: 0.05em 0 0.05em 1em;
+  border-left: 3px solid color-mix(in srgb, var(--accent) 38%, var(--border));
+  color: color-mix(in srgb, var(--fg) 85%, var(--muted-fg));
+}
+.ProseMirror blockquote > :last-child {
+  margin-bottom: 0;
+}
+
+.ProseMirror hr {
+  border: none;
+  border-top: 1px solid var(--border);
+  margin: 1.7em 0;
+}
+
+.ProseMirror a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--accent) 42%, transparent);
+  text-underline-offset: 3px;
+  border-radius: 3px;
+}
+.ProseMirror a:hover {
+  text-decoration-color: var(--accent);
+}
+
+.ProseMirror :not(pre) > code {
+  font-family: var(--font-mono);
+  font-size: 0.86em;
+  background: var(--code-bg);
+  border: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+  border-radius: 4px;
+  padding: 0.1em 0.35em;
+  white-space: pre-wrap;
+}
+
+/* 代码块 */
+.md-code-block {
+  margin: 0 0 var(--para-gap);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--code-bg);
+  overflow: hidden;
+}
+
+.md-code-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 5px 12px;
+  border-bottom: 1px solid var(--border);
+  font-size: 11.5px;
+  color: var(--muted-fg);
+  background: color-mix(in srgb, var(--sidebar-bg) 55%, var(--code-bg));
+  user-select: none;
+}
+
+.md-code-lang {
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+
+.md-code-actions {
+  display: inline-flex;
+  gap: 6px;
+}
+
+.md-code-btn {
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--muted-fg);
+  font-size: 11.5px;
+  padding: 1px 7px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+.md-code-btn:hover {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.md-code-pre {
+  margin: 0;
+  padding: 13px 16px;
+  overflow-x: auto;
+  white-space: pre;
+  background: transparent;
+}
+
+.md-code-pre .md-code-content {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1.65;
+  background: transparent;
+  border: none;
+  padding: 0;
+  color: var(--fg);
+  white-space: pre;
+  min-height: 1.65em;
+}
+
+/* Prism token 配色（随主题令牌变化） */
+.token.comment,
+.token.prolog,
+.token.doctype,
+.token.cdata {
+  color: var(--tok-comment);
+}
+.token.punctuation {
+  color: var(--tok-punct);
+}
+.token.property,
+.token.tag,
+.token.boolean,
+.token.constant,
+.token.symbol {
+  color: var(--tok-tag);
+}
+.token.selector,
+.token.attr-name,
+.token.string,
+.token.char,
+.token.builtin,
+.token.inserted {
+  color: var(--tok-string);
+}
+.token.operator,
+.token.entity,
+.token.url,
+.token.atrule {
+  color: var(--tok-operator);
+}
+.token.keyword {
+  color: var(--tok-keyword);
+}
+.token.function,
+.token.class-name {
+  color: var(--tok-function);
+}
+.token.number {
+  color: var(--tok-number);
+}
+
+/* 表格：table 自身作为横向滚动容器（GitHub Primer 同款模式），无需额外 wrapper DOM */
+.ProseMirror table {
+  display: block;
+  border-collapse: separate;
+  border-spacing: 0;
+  width: max-content;
+  min-width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  margin: 0 0 var(--para-gap);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  table-layout: auto;
+}
+
+.ProseMirror th,
+.ProseMirror td {
+  border-right: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  padding: 8px 12px;
+  font-size: 14.5px;
+  line-height: 1.6;
+  text-align: left;
+  vertical-align: top;
+  min-width: 72px;
+  position: relative;
+}
+.ProseMirror tr > :last-child {
+  border-right: none;
+}
+.ProseMirror tbody tr:last-child > td {
+  border-bottom: none;
+}
+.ProseMirror th {
+  background: var(--table-head-bg);
+  font-weight: 600;
+}
+.ProseMirror thead tr:first-child th:first-child {
+  border-top-left-radius: 6px;
+}
+.ProseMirror thead tr:first-child th:last-child {
+  border-top-right-radius: 6px;
+}
+.ProseMirror th p,
+.ProseMirror td p {
+  margin: 0;
+}
+.ProseMirror .selectedCell::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--accent-soft);
+  pointer-events: none;
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+}
+.ProseMirror .column-resize-handle {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: -2px;
+  width: 4px;
+  background: var(--accent);
+  pointer-events: none;
+}
+
+/* 图片 */
+.md-image-node {
+  display: inline-block;
+  max-width: 100%;
+  vertical-align: middle;
+}
+.md-inline-image {
+  max-width: 100%;
+  height: auto;
+  border-radius: 4px;
+  display: inline-block;
+  vertical-align: middle;
+}
+.md-image-node.ProseMirror-selectednode .md-inline-image {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.md-remote-image-card {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  padding: 4px 9px;
+  border: 1px dashed var(--border);
+  border-radius: 6px;
+  background: var(--code-bg);
+  font-size: 12px;
+  color: var(--muted-fg);
+  vertical-align: middle;
+  line-height: 1.5;
+}
+.md-remote-image-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 360px;
+}
+.md-remote-image-btn {
+  border: none;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 11.5px;
+  border-radius: 4px;
+  padding: 2px 8px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+/* Front matter */
+.ProseMirror pre[data-type='frontmatter'] {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1.6;
+  background: var(--code-bg);
+  color: var(--muted-fg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 10px 14px;
+  margin: 0 0 1.2em;
+  white-space: pre-wrap;
+}
+.ProseMirror pre[data-type='frontmatter']::before {
+  content: attr(data-format) ' front matter';
+  display: block;
+  font-family: var(--font-sans);
+  font-size: 11px;
+  margin-bottom: 6px;
+  color: var(--muted-fg);
+  opacity: 0.85;
+}
+
+/* 数学公式 */
+.md-math-inline {
+  display: inline-block;
+  padding: 0 2px;
+  border-radius: 4px;
+  cursor: default;
+}
+.md-math-block {
+  display: block;
+  text-align: center;
+  margin: 0.3em 0 0.9em;
+  padding: 4px 0;
+  border-radius: 6px;
+  cursor: default;
+}
+.md-math-inline .math-source,
+.md-math-block .math-source {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  color: var(--muted-fg);
+  background: var(--code-bg);
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+.md-math-inline.ProseMirror-selectednode,
+.md-math-block.ProseMirror-selectednode {
+  outline: 1px solid var(--accent);
+  background: var(--accent-soft);
+}
+.katex-display {
+  margin: 0.4em 0;
+}
+.md-math-error {
+  text-align: left;
+  background: var(--error-bg);
+  color: var(--error-fg);
+  border: 1px solid var(--error-border);
+  border-radius: 6px;
+  padding: 6px 10px;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.md-math-error .math-source {
+  background: transparent;
+  color: var(--fg);
+  display: block;
+  margin-bottom: 4px;
+}
+.math-error-msg {
+  color: var(--error-fg);
+}
+
+/* Mermaid */
+.md-mermaid-preview {
+  padding: 14px 16px;
+  overflow-x: auto;
+  text-align: center;
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+}
+.md-mermaid-preview svg {
+  max-width: 100%;
+  height: auto;
+}
+.md-mermaid-preview.has-error {
+  text-align: left;
+  background: var(--error-bg);
+}
+.md-mermaid-error {
+  color: var(--error-fg);
+  font-size: 12px;
+}
+.mermaid-error-title {
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+.mermaid-error-detail {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  white-space: pre-wrap;
+  color: var(--error-fg);
+  background: transparent;
+}
+
+/* 脚注 */
+.ProseMirror sup {
+  font-size: 0.74em;
+  color: var(--accent);
+  line-height: 0;
+}
+.ProseMirror .footnote-definition,
+.ProseMirror [data-type='footnote_definition'] {
+  font-size: 13.5px;
+  color: var(--muted-fg);
+}
+
+/* 查找高亮 */
+.md-search-match {
+  background: color-mix(in srgb, var(--accent) 20%, transparent);
+  border-radius: 2px;
+}
+.md-search-match-active {
+  background: color-mix(in srgb, var(--accent) 36%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 60%, transparent);
+}
+.cm-search-match {
+  background-color: color-mix(in srgb, var(--accent) 20%, transparent);
+}
+.cm-search-match.md-search-match-active {
+  background-color: color-mix(in srgb, var(--accent) 38%, transparent);
+}
+
+@keyframes outlineFlash {
+  0% {
+    background-color: var(--accent-soft);
+  }
+  100% {
+    background-color: transparent;
+  }
+}
+.outline-flash {
+  animation: outlineFlash 0.9s ease-out;
+}
+
+/* 选区 */
+.ProseMirror ::selection {
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+}

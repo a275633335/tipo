@@ -1,0 +1,83 @@
+:root,
+:root[data-theme='light'] {
+  --bg: #FFFFFF;
+  --fg: #24292F;
+  --sidebar-bg: #F7F8FA;
+  --border: #E5E7EB;
+  --accent: #315EAA;
+  --accent-hover: #244B8C;
+  --accent-soft: rgba(49, 94, 170, 0.09);
+  --muted-fg: #687078;
+  --code-bg: #F6F8FA;
+  --table-head-bg: #F6F8FA;
+  --topbar-bg: #FFFFFF;
+  --statusbar-bg: #FFFFFF;
+  --backdrop: rgba(20, 24, 30, 0.26);
+  --modal-bg: #FFFFFF;
+
+  --warn-bg: #FFF8E7;
+  --warn-fg: #6F4A00;
+  --warn-border: #EAD7A8;
+  --error-bg: #FDF0EF;
+  --error-fg: #A12A20;
+  --error-border: #F1C9C6;
+  --info-bg: #F3F7FD;
+  --info-fg: #264F8F;
+
+  /* Prism token palette — calm, high-contrast */
+  --tok-comment: #6E7781;
+  --tok-keyword: #CF222E;
+  --tok-string: #0A3069;
+  --tok-number: #0550AE;
+  --tok-function: #8250DF;
+  --tok-tag: #116329;
+  --tok-attr: #0550AE;
+  --tok-punct: #57606A;
+  --tok-operator: #CF222E;
+}
+
+:root[data-theme='dark'] {
+  --bg: #191B1F;
+  --fg: #E4E7EB;
+  --sidebar-bg: #15171A;
+  --border: #30343B;
+  --accent: #8AB4F8;
+  --accent-hover: #A8C7FA;
+  --accent-soft: rgba(138, 180, 248, 0.13);
+  --muted-fg: #959DA8;
+  --code-bg: #121418;
+  --table-head-bg: #1E2127;
+  --topbar-bg: #1B1D22;
+  --statusbar-bg: #191B1F;
+  --backdrop: rgba(0, 0, 0, 0.5);
+  --modal-bg: #1F2228;
+
+  --warn-bg: #2B2415;
+  --warn-fg: #EAC376;
+  --warn-border: #544324;
+  --error-bg: #2D1A1C;
+  --error-fg: #F3938B;
+  --error-border: #5B2D31;
+  --info-bg: #192434;
+  --info-fg: #B9D2FA;
+
+  --tok-comment: #8B949E;
+  --tok-keyword: #FF7B72;
+  --tok-string: #A5D6FF;
+  --tok-number: #79C0FF;
+  --tok-function: #D2A8FF;
+  --tok-tag: #7EE787;
+  --tok-attr: #79C0FF;
+  --tok-punct: #C9D1D9;
+  --tok-operator: #FF7B72;
+}
+
+:root {
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", system-ui, sans-serif;
+  --font-mono: "SF Mono", SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "PingFang SC", monospace;
+  --font-size-body: 16px;
+  --line-height-body: 1.8;
+  --para-gap: 0.9em;
+  --content-max: 800px;
+  --outline-width: 220px;
+}

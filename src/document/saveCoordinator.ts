@@ -173,7 +173,7 @@ export class SaveCoordinator {
       try {
         const result = await this.io.writeFile({
           path: targetPath,
-          text: snapshotText,
+          text: this.session.textForDisk(snapshotText),
           bom: this.session.bom,
           eol: this.session.effectiveEol,
           preferredEol: this.session.preferredEol,

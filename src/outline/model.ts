@@ -79,8 +79,12 @@ export function pickActiveHeading(
   scrollTop: number,
   viewportHeight: number,
   bias = 80,
+  maxScrollTop?: number,
 ): string | null {
   if (items.length === 0) return null;
+  if (maxScrollTop !== undefined && maxScrollTop > 0 && scrollTop >= maxScrollTop - 2) {
+    return items[items.length - 1]!.id;
+  }
   const threshold = scrollTop + bias;
   let active = items[0]!.id;
   for (const item of items) {

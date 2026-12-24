@@ -13,7 +13,12 @@
     "test:watch": "vitest",
     "test:roundtrip": "vitest run tests/unit/roundtrip.test.ts tests/unit/compatibility.test.ts",
     "test:e2e": "playwright test",
-    "tauri": "tauri"
+    "tauri": "tauri",
+    "verify:chunks": "node tests/scripts/verify-lazy-chunks.mjs",
+    "test:rust": "cargo test --manifest-path src-tauri/Cargo.toml",
+    "perf": "node tests/scripts/run-perf-all.mjs",
+    "perf:measure-only": "node tests/scripts/perf-measure.mjs",
+    "render:perf-report": "node tests/scripts/render-perf-report.mjs"
   },
   "devDependencies": {
     "@tauri-apps/cli": "2.13.1",
@@ -26,6 +31,7 @@
     "vitest": "5.1.2"
   },
   "dependencies": {
+    "@codemirror/commands": "6.11.2",
     "@codemirror/lang-markdown": "6.5.3",
     "@codemirror/language": "6.13.1",
     "@codemirror/state": "6.7.6",

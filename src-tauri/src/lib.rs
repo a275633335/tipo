@@ -4,6 +4,12 @@ pub mod menu;
 pub mod protocol;
 pub mod recovery;
 
+#[cfg(debug_assertions)]
+mod dev_smoke;
+
+#[cfg(feature = "perf-probe")]
+mod perf_probe;
+
 use assets::save_image_bytes;
 use file_ops::{
     fingerprint_of, read_markdown_file, write_markdown_file, FileError, FileFingerprint,
@@ -256,6 +262,10 @@ pub fn run() {
         })
         .setup(|app| {
             menu::install_native_menu(app.handle())?;
+            #[cfg(debug_assertions)]
+            dev_smoke::maybe_start(app.handle());
+            #[cfg(feature = "perf-probe")]
+            perf_probe::maybe_start(app.handle());
             let app_handle = app.handle().clone();
             if let Some(window) = app.get_webview_window("main") {
                 window.on_window_event(move |event| {
