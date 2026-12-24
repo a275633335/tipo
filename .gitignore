@@ -1,0 +1,22 @@
+# macOS & local agent state
+.DS_Store
+.remember/
+
+# Node / Vite
+node_modules/
+dist/
+.vite/
+*.local
+
+# Rust / Tauri
+src-tauri/target/
+src-tauri/gen/
+
+# Test & measurement artifacts
+test-results/
+playwright-report/
+coverage/
+reports/perf/*.json
+
+# Editor swap / temp
+*.tmp
