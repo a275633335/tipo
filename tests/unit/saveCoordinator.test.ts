@@ -93,7 +93,7 @@ describe('SaveCoordinator 保存协调器', () => {
     expect(h.writes.length).toBe(0);
     await vi.advanceTimersByTimeAsync(1);
     expect(h.writes.length).toBe(1);
-    expect(h.writes[0]!.req.text).toBe('第一次修改第二次');
+    expect(h.writes[0]!.req.text).toBe('第一次修改第二次\n'); // 保留原文件末尾换行约定
     h.respondOk(h.writes[0]!);
     await vi.runAllTimersAsync();
     expect(h.session.isDirty).toBe(false);
@@ -117,7 +117,7 @@ describe('SaveCoordinator 保存协调器', () => {
 
     // 队列自动跟进最新快照写入
     expect(h.writes.length).toBe(2);
-    expect(h.writes[1]!.req.text).toBe('版本 A+B');
+    expect(h.writes[1]!.req.text).toBe('版本 A+B\n');
     h.respondOk(h.writes[1]!);
 
     expect(await p1).toBe(true);

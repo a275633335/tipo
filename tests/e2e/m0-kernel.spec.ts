@@ -42,7 +42,7 @@ test.describe('M0 技术验证：Milkdown 在 WebKit 内核的真实编辑行为
     // 真实派发 composition 事件序列并同步修改 DOM 文本（模拟 IME 组合窗口逐键上屏过程）
     const during = await page.evaluate(() => {
       const el = document.querySelector('.ProseMirror p')!;
-      el.focus();
+      (el as HTMLElement).focus();
       el.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true, data: '' }));
 
       const composingMid = window.__harness!.isComposing();

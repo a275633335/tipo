@@ -97,3 +97,18 @@ describe('文档大纲模型（基于 AST / ProseMirror 树，非正则）', () 
     expect(pickActiveHeading(list, 2000, 800)).toBe('c');
   });
 });
+
+describe('滚动到底部时高亮最后一个章节（底部区块归属最后标题）', () => {
+  it('当 scrollTop 到达最大滚动位置（maxScroll）时返回最后一个标题 id', () => {
+    const list = [
+      { id: 'a', top: 44 },
+      { id: 'b', top: 3142 },
+      { id: 'c', top: 6225 },
+    ];
+    // 底部内容不足一屏：最大可滚动到 5909，此时最后标题 c 位于距顶部 316px（> bias 80）
+    expect(pickActiveHeading(list, 5909, 700, 80, 5909)).toBe('c');
+    // 未到最大滚动位置仍按阅读线规则
+    expect(pickActiveHeading(list, 3000, 700, 80, 5909)).toBe('a');
+    expect(pickActiveHeading(list, 3100, 700, 80, 5909)).toBe('b');
+  });
+});

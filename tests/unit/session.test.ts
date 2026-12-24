@@ -63,11 +63,16 @@ describe('DocumentSession 文档会话', () => {
     expect(s.isDirty).toBe(false);
   });
 
-  it('混合换行使用 preferredEol 作为有效写盘换行，其它换行原样保留', () => {
-    const mixed = DocumentSession.fromReadResult(sampleRead({ eol: 'mixed', preferredEol: 'crlf' }));
+  it('换行与末尾换行符策略：混合换行使用 preferredEol，原文有末尾换行时写盘保留该约定', () => {
+    const mixed = DocumentSession.fromReadResult(sampleRead({ eol: 'mixed', preferredEol: 'crlf', text: '第一行\n\n第二行\n' }));
     expect(mixed.effectiveEol).toBe('crlf');
-    const crlf = DocumentSession.fromReadResult(sampleRead({ eol: 'crlf', preferredEol: 'crlf' }));
+    expect(mixed.endsWithNewline).toBe(true);
+    // 写盘文本保留末尾换行，而内存文本不额外追加以免误判 dirty
+    expect(mixed.textForDisk('第一行\n\n第二行改')).toBe('第一行\n\n第二行改\n');
+    const crlf = DocumentSession.fromReadResult(sampleRead({ eol: 'crlf', preferredEol: 'crlf', text: 'a\nb' }));
     expect(crlf.effectiveEol).toBe('crlf');
+    expect(crlf.endsWithNewline).toBe(false);
+    expect(crlf.textForDisk('a\nb改')).toBe('a\nb改');
   });
 
   it('另存为更新路径与指纹；replaceFromDisk 重置修改状态并递增 revision', () => {

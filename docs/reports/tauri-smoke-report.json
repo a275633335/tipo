@@ -1,0 +1,77 @@
+{
+  "js": {
+    "backToVisualContainsText": true,
+    "conflict": {
+      "bannerShown": true,
+      "dirtyAfterResolve": false,
+      "hasOverwriteButton": true,
+      "resolved": true,
+      "rustRejectedUnforcedStaleWrite": true,
+      "sessionConflicted": true,
+      "statusText": "外部修改冲突"
+    },
+    "directIpcRead": {
+      "bom": false,
+      "fingerprintMatches": true,
+      "textLength": 318
+    },
+    "dirtyAfterEdit": true,
+    "errors": [],
+    "initial": {
+      "bom": false,
+      "checkboxCount": 2,
+      "eol": "lf",
+      "isDirty": false,
+      "mode": "visual",
+      "outlineCount": 2,
+      "path": "/tmp/md-tauri-smoke/外部 冒烟文档.md",
+      "tableCount": 1,
+      "title": "Markdown Editor",
+      "uneditedTextMatchesMarkdown": true
+    },
+    "katexRendered": true,
+    "localDirtyBeforeExternal": true,
+    "localImage": {
+      "complete": true,
+      "loadedFromProtocol": true,
+      "naturalHeight": 32,
+      "naturalWidth": 32,
+      "src": "local-img://localhost/tmp/md-tauri-smoke/assets/pixel.png"
+    },
+    "mermaidSvgRendered": true,
+    "remoteImage": {
+      "loadedRemoteImgTags": 0,
+      "networkRequestsForRemoteHost": 0,
+      "placeholderPresent": true
+    },
+    "saveInteractive": {
+      "dirtyAfterSave": false,
+      "dirtyDotHidden": true,
+      "returned": true,
+      "statusText": "已保存"
+    },
+    "sourceSwitch": {
+      "cmEditorPresent": true,
+      "sourceContainsNewText": true,
+      "toSourceReturned": true
+    },
+    "stage": "done",
+    "themeAfterMenuEvent": "light",
+    "themeBeforeMenu": "dark",
+    "themeChangedByMenuActionEvent": true
+  },
+  "meta": {
+    "themeRawBeforeMenuEmit": "\"dark\""
+  },
+  "nativeTitleHasFileName": true,
+  "nativeWindowTitle": "外部 冒烟文档.md — Markdown Editor",
+  "pass": true,
+  "rust": {
+    "diskAfterResolveContainsLocalEdit": true,
+    "diskAfterResolveHasNoExternalText": true,
+    "diskAfterResolveLen": 496,
+    "externalWritePerformed": true,
+    "initialPath": "/tmp/md-tauri-smoke/外部 冒烟文档.md"
+  },
+  "stage": "done"
+}
