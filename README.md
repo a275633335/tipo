@@ -6,6 +6,24 @@
 
 ---
 
+## 下载编译好的安装包（v0.1.0）
+
+全部平台的可执行程序与安装包已上传到 GitHub Releases（无需自己编译即可安装）：
+
+**下载页**：[github.com/a275633335/tipo/releases/tag/v0.1.0](https://github.com/a275633335/tipo/releases/tag/v0.1.0)
+
+| 平台 | 文件 | 直接下载 | 说明 |
+|---|---|---|---|
+| macOS（Apple Silicon / M 系列芯片） | `Markdown-Editor-v0.1.0-macos-arm64.dmg` | [下载 DMG](https://github.com/a275633335/tipo/releases/download/v0.1.0/Markdown-Editor-v0.1.0-macos-arm64.dmg) | 打开后拖进“应用程序”安装 |
+| macOS（免安装压缩包） | `Markdown-Editor-v0.1.0-macos-arm64.zip` | [下载 ZIP](https://github.com/a275633335/tipo/releases/download/v0.1.0/Markdown-Editor-v0.1.0-macos-arm64.zip) | 解压得到 `.app` 双击运行 |
+| Windows x64 安装程序 | `Markdown-Editor-v0.1.0-windows-x64-setup.exe` | [下载 Setup EXE](https://github.com/a275633335/tipo/releases/download/v0.1.0/Markdown-Editor-v0.1.0-windows-x64-setup.exe) | NSIS 安装器，创建开始菜单入口并注册 `.md` 文件关联 |
+| Windows x64 单文件可执行程序 | `Markdown-Editor-v0.1.0-windows-x64.exe` | [下载 EXE](https://github.com/a275633335/tipo/releases/download/v0.1.0/Markdown-Editor-v0.1.0-windows-x64.exe) | 免安装直接运行的 `.exe`（需系统自带/安装 WebView2 Runtime） |
+
+- 本安装包未使用 Apple / 商业代码签名证书（macOS 为本地 ad-hoc 签名）：macOS 首次打开若提示未验证开发者，右键选择“打开”；Windows SmartScreen 提示时点击“仍要运行”。
+- Windows `.exe` 由 `.github/workflows/release-windows.yml` 在 GitHub `windows-latest` 真机上以 MSVC 原生编译并打包，发布前已在 Windows 上通过 Vitest 单元测试与 Rust 文件安全测试（含 `MoveFileExW` 原子替换测试）。如需重新构建，可在仓库 Actions 页面手动运行 `release-windows` 工作流。
+
+---
+
 ## 1. 构建与运行前置条件
 
 ### 通用依赖
@@ -29,7 +47,7 @@
 | 平台 | 前置依赖 | 本仓库实测状态 |
 |---|---|---|
 | **macOS** | Xcode Command Line Tools：`xcode-select --install`（含 clang / 链接器 / macOS SDK，系统自带 WKWebView，无需额外安装浏览器内核） | **已实测**（macOS 27.3.1 arm64，Apple M2 Pro 16GB） |
-| **Windows** | Microsoft C++ Build Tools（Visual Studio Build Tools 勾选“使用 C++ 的桌面开发”）+ 系统 WebView2 Runtime（Windows 10/11 通常已内置） | 未实机编译验证（代码已做 `cfg(windows)` 原子替换与路径适配） |
+| **Windows** | Microsoft C++ Build Tools（Visual Studio Build Tools 勾选“使用 C++ 的桌面开发”）+ 系统 WebView2 Runtime（Windows 10/11 通常已内置） | **GitHub `windows-latest` 原生 MSVC 编译与打包通过**，Vitest 与 Rust 文件安全测试在 Windows 上通过；GUI 人工交互尚未在 Windows 桌面运行 |
 | **Linux** | Debian/Ubuntu 系示例：`sudo apt install libwebkit2gtk-4.1-dev libgtk-3-dev libsoup-3.0-dev libjavascriptcoregtk-4.1-dev librsvg2-dev patchelf build-essential curl wget file libxdo-dev libssl-dev`（其它发行版对应 Tauri 2 `webkit2gtk-4.1` 包组） | 未实机编译验证 |
 
 ### 关于 `.cargo/config.toml` 镜像配置
@@ -216,7 +234,7 @@ docs/
 2. **混合换行文件保存策略**：含 LF 与 CRLF 混杂（或孤立 CR）的文件，未编辑时原字节不变；一旦编辑并保存，统一转换为文件中占多数的换行格式（平局用 LF），并在状态栏以 `混合换行→统一为LF/CRLF` 明示。
 3. **保守往返安全门禁**：对标准序列化会改变 AST 嵌套顺序的内容（如粗体包裹链接 `[**文字**](url)` 会被规范化为链接包裹粗体 `**[文字](url)**`），默认进入源码模式保护原文，界面提供显式按钮让用户在知情后选择可视化编辑。Milkdown 7.27 实测已支持代码围栏 meta、脚注多段/代码块、GFM 表格与 YAML front matter 的无损往返（见 `tests/corpus` 与报告）。
 4. **原始 HTML 在可视化模式下以源码文本显示**：Milkdown 的 `html` 节点默认将 HTML 源码作为普通文本渲染（不解析执行标签），因此 `<script>` 等原始 HTML 安全且原样保留，但 HTML 标签本身不以富样式呈现；需要直接编辑 HTML 时可用源码模式。
-5. **跨平台实机构建**：本仓库仅在 macOS arm64 完成真机编译、打包与测试；Windows / Linux 代码路径（如 `MoveFileExW`、各平台菜单 accelerator 差异）已按 Tauri 2 API 编写，但需对应平台实机验证。
+5. **跨平台验证程度**：macOS arm64 完成真机编译、打包与自动化测试；Windows x64 已在 GitHub `windows-latest` 原生 MSVC 完成 Release 编译、NSIS 打包以及 Vitest 与 Rust 文件安全测试通过（GUI 交互未在 Windows 桌面人工运行）；Linux 尚未实机编译。
 6. **中文物理输入法人工复核**：自动化测试覆盖合成 CompositionEvent 全生命周期及 `keyCode=229` 组合键拦截；不同第三方中文输入法（搜狗/微信键盘等）的候选框浮层行为建议在目标机器上用系统拼音与常用输入法各做一次人工输入确认。
 
 ## 8. 实测摘要与报告索引
