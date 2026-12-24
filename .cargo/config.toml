@@ -1,0 +1,11 @@
+# Cargo 镜像加速配置（在本机实测官方 crates.io 下载仅 ~75KB/s 后启用）。
+# Cargo 内置的 SHA-256 校验和仍按官方索引核对，不改变包内容信任模型。
+# 若在海外环境希望直连 crates.io，删除本文件或设置 CARGO_HOME 指向其它目录即可。
+[source.crates-io]
+replace-with = 'rsproxy-sparse'
+
+[source.rsproxy-sparse]
+registry = "sparse+https://rsproxy.cn/index/"
+
+[net]
+git-fetch-with-cli = true

@@ -1,0 +1,63 @@
+{
+  "name": "markdown-editor",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "轻量级 Markdown 桌面编辑器（Tauri 2 + Milkdown + 原生 TypeScript）",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:roundtrip": "vitest run tests/unit/roundtrip.test.ts tests/unit/compatibility.test.ts",
+    "test:e2e": "playwright test",
+    "tauri": "tauri"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "2.13.1",
+    "@types/katex": "0.16.8",
+    "@types/node": "24.10.1",
+    "happy-dom": "21.0.4",
+    "playwright": "1.66.1",
+    "typescript": "5.9.3",
+    "vite": "8.4.6",
+    "vitest": "5.1.2"
+  },
+  "dependencies": {
+    "@codemirror/lang-markdown": "6.5.3",
+    "@codemirror/language": "6.13.1",
+    "@codemirror/state": "6.7.6",
+    "@codemirror/view": "6.44.5",
+    "@milkdown/core": "7.27.0",
+    "@milkdown/ctx": "7.27.0",
+    "@milkdown/plugin-clipboard": "7.27.0",
+    "@milkdown/plugin-frontmatter": "7.27.0",
+    "@milkdown/plugin-history": "7.27.0",
+    "@milkdown/plugin-indent": "7.27.0",
+    "@milkdown/plugin-listener": "7.27.0",
+    "@milkdown/preset-commonmark": "7.27.0",
+    "@milkdown/preset-gfm": "7.27.0",
+    "@milkdown/prose": "7.27.0",
+    "@milkdown/transformer": "7.27.0",
+    "@milkdown/utils": "7.27.0",
+    "@tauri-apps/api": "2.13.0",
+    "@tauri-apps/plugin-dialog": "2.9.0",
+    "@tauri-apps/plugin-opener": "2.7.3",
+    "codemirror": "6.0.2",
+    "katex": "0.19.1",
+    "mdast-util-to-string": "4.0.0",
+    "mermaid": "13.0.0",
+    "refractor": "5.0.0",
+    "remark-frontmatter": "5.0.0",
+    "remark-gfm": "4.0.1",
+    "remark-math": "6.0.0",
+    "remark-parse": "11.0.0",
+    "unified": "11.0.5",
+    "unist-util-visit": "5.0.0"
+  },
+  "overrides": {
+    "katex": "0.19.1"
+  }
+}
