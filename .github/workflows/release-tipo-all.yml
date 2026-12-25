@@ -119,6 +119,7 @@ jobs:
           if-no-files-found: error
 
   publish:
+    if: ${{ always() }}
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 10

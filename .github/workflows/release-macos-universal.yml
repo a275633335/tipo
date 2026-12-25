@@ -1,0 +1,100 @@
+name: release-macos-universal
+
+on:
+  push:
+    tags:
+      - 'v0.1.0-macos.*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag 标签（不存在则自动创建）
+        required: true
+        default: 'v0.1.0-macos.1'
+
+permissions:
+  contents: write
+
+jobs:
+  build-macos:
+    runs-on: macos-13
+    timeout-minutes: 40
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+
+      - name: Setup stable Rust toolchain with both macOS targets
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: 'aarch64-apple-darwin,x86_64-apple-darwin'
+
+      - name: Cache Rust build artifacts
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: './src-tauri -> target'
+
+      - name: Use crates.io directly on GitHub runner
+        shell: bash
+        run: |
+          if [ -f .cargo/config.toml ]; then
+            mv .cargo/config.toml .cargo/config.toml.cn-mirror-bak
+          fi
+
+      - name: Install npm dependencies (locked)
+        run: npm ci
+
+      - name: Frontend unit tests
+        run: npm test
+
+      - name: Build universal2 macOS bundles
+        run: npx tauri build --target universal-apple-darwin --bundles app,dmg
+
+      - name: Collect and verify universal macOS artifacts
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p release-assets
+          BUNDLE_DIR="src-tauri/target/universal-apple-darwin/release/bundle"
+          if [ ! -d "$BUNDLE_DIR" ]; then
+            BUNDLE_DIR="$(dirname "$(find src-tauri/target -type d -path '*release/bundle/macos' | head -n 1)")"
+          fi
+          APP_PATH="$(ls -d "$BUNDLE_DIR"/macos/*.app | head -n 1)"
+          DMG_PATH="$(ls "$BUNDLE_DIR"/dmg/*.dmg | head -n 1)"
+          BIN_NAME="$(ls "$APP_PATH/Contents/MacOS" | head -n 1)"
+          echo "APP_PATH=$APP_PATH BIN_NAME=$BIN_NAME"
+          lipo -info "$APP_PATH/Contents/MacOS/$BIN_NAME"
+          lipo -info "$APP_PATH/Contents/MacOS/$BIN_NAME" | grep -q 'x86_64' && lipo -info "$APP_PATH/Contents/MacOS/$BIN_NAME" | grep -q 'arm64'
+
+          cp "$DMG_PATH" "release-assets/TIPO-0.1.0-macos-universal.dmg"
+          ditto -c -k --sequesterRsrc --keepParent "$APP_PATH" "release-assets/TIPO-0.1.0-macos-universal.app.zip"
+          cp "$APP_PATH/Contents/MacOS/$BIN_NAME" "release-assets/TIPO-0.1.0-macos-universal-exec"
+          chmod +x "release-assets/TIPO-0.1.0-macos-universal-exec"
+          cd release-assets
+          sha256sum * > SHA256SUMS.txt
+          ls -lh
+
+      - name: Publish macOS prerelease
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.tag || github.ref_name }}
+          name: TIPO ${{ inputs.tag || github.ref_name }} macOS 通用安装包（Intel + Apple Silicon）
+          prerelease: true
+          generate_release_notes: false
+          fail_on_unmatched_files: true
+          body: |
+            macOS **Universal 2** 通用构建（同时原生支持 Intel x86_64 与 Apple Silicon arm64）。
+
+            ### 文件说明
+            - `TIPO-0.1.0-macos-universal.dmg`：安装镜像（拖入“应用程序”安装，推荐）。
+            - `TIPO-0.1.0-macos-universal.app.zip`：`TIPO.app` 压缩包。
+            - `TIPO-0.1.0-macos-universal-exec`：Universal Mach-O 可执行文件（运行前 `chmod +x`）。
+            - `SHA256SUMS.txt`：SHA-256 校验值。
+
+            未做 Apple 开发者签名，首次打开请右键选择“打开”。
+
+          files: release-assets/*
