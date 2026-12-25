@@ -35,7 +35,7 @@ const OUTLINE_ICON = iconSvg('<path d="M11.5 4.5 6 10l5.5 5.5"/>');
 const SOURCE_ICON = iconSvg('<path d="M7.5 6.5 4 10l3.5 3.5M12.5 6.5 16 10l-3.5 3.5"/>');
 const SUN_ICON = iconSvg('<circle cx="10" cy="10" r="3.2"/><path d="M10 2.5v1.8M10 15.7v1.8M2.5 10h1.8M15.7 10h1.8M4.7 4.7l1.3 1.3M14 14l1.3 1.3M15.3 4.7L14 6M6 14l-1.3 1.3"/>');
 const MOON_ICON = iconSvg('<path d="M15.5 12.5A6 6 0 0 1 7.5 4.5a6 6 0 1 0 8 8Z"/>');
-const APP_LOGO_SVG = '<svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><rect x="1" y="1" width="18" height="18" rx="4.5" fill="#1E1F22"/><path d="M5 5.3h10.5l-1.2 2.3h-2.8V14.8H8.5V7.6H5Z" fill="#FFFFFF"/></svg>';
+const APP_LOGO_SVG = '<svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><defs><linearGradient id="tipo-icon-grad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#17B4FF"/><stop offset="0.55" stop-color="#1F6BFF"/><stop offset="1" stop-color="#5B4BF8"/></linearGradient></defs><rect x="0.5" y="0.5" width="19" height="19" rx="4.5" fill="url(#tipo-icon-grad)"/><path d="M5 5.3h10.5l-1.2 2.3h-2.8V14.8H8.5V7.6H5Z" fill="#FFFFFF"/></svg>';
 
 export function buildLayout(container: HTMLElement): LayoutRefs {
   container.innerHTML = `
