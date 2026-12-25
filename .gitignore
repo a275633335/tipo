@@ -21,3 +21,6 @@ reports/perf/*.json
 
 # Editor swap / temp
 *.tmp
+
+# Local downloaded release packages
+release-packages/
