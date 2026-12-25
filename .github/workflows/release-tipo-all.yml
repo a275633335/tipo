@@ -9,7 +9,7 @@ on:
       tag:
         description: Release tag 标签（不存在则自动创建）
         required: true
-        default: 'v0.1.0-tipo.5'
+        default: 'v0.1.0-tipo.5.1'
 
 permissions:
   contents: write
@@ -21,7 +21,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: macos-latest
+          - os: macos-14
             name: macos
             bundles: app,dmg
           - os: windows-latest
