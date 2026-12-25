@@ -1,7 +1,8 @@
 import { EditorState, StateEffect, StateField, Transaction } from '@codemirror/state';
 import { Decoration, EditorView, drawSelection, highlightActiveLine, keymap, lineNumbers, type DecorationSet } from '@codemirror/view';
 import { defaultKeymap, history, historyKeymap, indentWithTab, undo as cmUndo, redo as cmRedo } from '@codemirror/commands';
-import { defaultHighlightStyle, syntaxHighlighting } from '@codemirror/language';
+import { HighlightStyle, syntaxHighlighting } from '@codemirror/language';
+import { tags as t } from '@lezer/highlight';
 import { markdown } from '@codemirror/lang-markdown';
 import { findAllMatches, type MatchRange } from '../editor/searchModel';
 
@@ -71,6 +72,26 @@ function searchSnapshot(view: EditorView): { activeIndex: number; total: number 
   return { activeIndex: s.activeIndex, total: s.matches.length };
 }
 
+const sourceHighlightStyle = HighlightStyle.define([
+  { tag: t.heading, color: 'var(--tok-heading)', fontWeight: '600' },
+  { tag: t.strong, color: 'var(--fg)', fontWeight: '700' },
+  { tag: t.emphasis, color: 'var(--fg)', fontStyle: 'italic' },
+  { tag: t.strikethrough, textDecoration: 'line-through', color: 'var(--muted-fg)' },
+  { tag: t.link, color: 'var(--tok-link)', textDecoration: 'underline' },
+  { tag: t.url, color: 'var(--tok-link)' },
+  { tag: t.monospace, color: 'var(--tok-string)' },
+  { tag: t.quote, color: 'var(--tok-quote)' },
+  { tag: t.processingInstruction, color: 'var(--tok-meta)' },
+  { tag: t.meta, color: 'var(--tok-meta)' },
+  { tag: [t.keyword, t.controlKeyword, t.operatorKeyword], color: 'var(--tok-keyword)' },
+  { tag: [t.string, t.special(t.string), t.regexp], color: 'var(--tok-string)' },
+  { tag: [t.number, t.bool, t.null], color: 'var(--tok-number)' },
+  { tag: t.comment, color: 'var(--tok-comment)', fontStyle: 'italic' },
+  { tag: [t.function(t.variableName), t.className, t.typeName], color: 'var(--tok-function)' },
+  { tag: t.propertyName, color: 'var(--tok-attr)' },
+  { tag: [t.punctuation, t.separator], color: 'var(--tok-punct)' },
+]);
+
 const sourceTheme = EditorView.theme({
   '&': {
     fontSize: '13.5px',
@@ -80,12 +101,12 @@ const sourceTheme = EditorView.theme({
   },
   '.cm-scroller': {
     fontFamily: 'var(--font-mono)',
-    lineHeight: '1.75',
+    lineHeight: '1.8',
     overflow: 'auto',
   },
   '.cm-content': {
-    padding: '28px 0 40vh 0',
-    caretColor: 'var(--accent)',
+    padding: '32px 40px 40vh 24px',
+    caretColor: 'var(--fg)',
     whiteSpace: 'pre-wrap',
   },
   '.cm-line': {
@@ -96,26 +117,29 @@ const sourceTheme = EditorView.theme({
     color: 'var(--muted-fg)',
     border: 'none',
     borderRight: '1px solid var(--border)',
-    opacity: '0.75',
-    paddingLeft: '8px',
+    opacity: '0.85',
+    paddingLeft: '10px',
   },
   '.cm-lineNumbers .cm-gutterElement': {
-    minWidth: '32px',
-    padding: '0 8px 0 4px',
+    minWidth: '36px',
+    padding: '0 14px 0 8px',
     fontSize: '12px',
+    fontFamily: 'var(--font-mono)',
+    fontVariantNumeric: 'tabular-nums',
   },
   '.cm-activeLine': {
-    backgroundColor: 'color-mix(in srgb, var(--accent) 5%, transparent)',
+    backgroundColor: 'color-mix(in srgb, var(--accent) 6%, transparent)',
   },
   '.cm-activeLineGutter': {
     backgroundColor: 'transparent',
     color: 'var(--fg)',
+    fontWeight: '600',
   },
   '&.cm-focused .cm-selectionBackground, .cm-selectionBackground': {
     backgroundColor: 'color-mix(in srgb, var(--accent) 22%, transparent) !important',
   },
   '.cm-cursor, .cm-dropCursor': {
-    borderLeftColor: 'var(--accent)',
+    borderLeftColor: 'var(--fg)',
   },
   '&.cm-focused': {
     outline: 'none',
@@ -140,7 +164,7 @@ export class SourceEditor {
         highlightActiveLine(),
         drawSelection(),
         history(),
-        syntaxHighlighting(defaultHighlightStyle, { fallback: true }),
+        syntaxHighlighting(sourceHighlightStyle, { fallback: true }),
         markdown(),
         cmSearchField,
         sourceTheme,

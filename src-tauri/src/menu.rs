@@ -25,15 +25,15 @@ pub fn action_for_menu_id(id: &str) -> Option<&'static str> {
 }
 
 pub fn install_native_menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<()> {
-    let app_about = PredefinedMenuItem::about(app, Some("关于 Markdown Editor"), None)?;
-    let app_hide = PredefinedMenuItem::hide(app, Some("隐藏 Markdown Editor"))?;
+    let app_about = PredefinedMenuItem::about(app, Some("关于 TIPO"), None)?;
+    let app_hide = PredefinedMenuItem::hide(app, Some("隐藏 TIPO"))?;
     let app_hide_others = PredefinedMenuItem::hide_others(app, Some("隐藏其它"))?;
-    let app_quit = PredefinedMenuItem::quit(app, Some("退出 Markdown Editor"))?;
+    let app_quit = PredefinedMenuItem::quit(app, Some("退出 TIPO"))?;
     let app_sep = PredefinedMenuItem::separator(app)?;
 
     let app_menu = Submenu::with_items(
         app,
-        "Markdown Editor",
+        "TIPO",
         true,
         &[&app_about, &app_sep, &app_hide, &app_hide_others, &app_sep, &app_quit],
     )?;

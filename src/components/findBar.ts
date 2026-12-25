@@ -42,16 +42,21 @@ export class FindBar {
     this.countLabel.textContent = '0 / 0';
     this.countLabel.setAttribute('aria-live', 'polite');
 
-    const prevBtn = this.makeBtn('↑', '上一个匹配（Shift+Enter）', () => {
+    const icon = (d: string) =>
+      `<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+
+    const prevBtn = this.makeBtn('', '上一个匹配（Shift+Enter）', () => {
       this.cb.onStep(-1);
       this.input.focus();
     });
+    prevBtn.innerHTML = icon('M3.5 10 8 5.5l4.5 4.5');
     prevBtn.classList.add('md-find-prev');
 
-    const nextBtn = this.makeBtn('↓', '下一个匹配（Enter）', () => {
+    const nextBtn = this.makeBtn('', '下一个匹配（Enter）', () => {
       this.cb.onStep(1);
       this.input.focus();
     });
+    nextBtn.innerHTML = icon('M3.5 6 8 10.5 12.5 6');
     nextBtn.classList.add('md-find-next');
 
     const caseBtn = this.makeBtn('Aa', '区分大小写', () => {
@@ -62,7 +67,8 @@ export class FindBar {
     });
     caseBtn.setAttribute('aria-pressed', 'false');
 
-    const closeBtn = this.makeBtn('×', '关闭查找（Esc）', () => this.close());
+    const closeBtn = this.makeBtn('', '关闭查找（Esc）', () => this.close());
+    closeBtn.innerHTML = icon('M4.5 4.5l7 7M11.5 4.5l-7 7');
     closeBtn.classList.add('md-find-close');
 
     findRow.append(this.input, this.countLabel, caseBtn, prevBtn, nextBtn, closeBtn);
@@ -169,10 +175,12 @@ export class FindBar {
   }
 
   setStatus(activeIndex: number, total: number): void {
+    this.countLabel.classList.remove('is-no-result');
     if (!this.input.value) {
       this.countLabel.textContent = '0 / 0';
     } else if (total === 0 || activeIndex < 0) {
       this.countLabel.textContent = '无结果';
+      this.countLabel.classList.add('is-no-result');
     } else {
       this.countLabel.textContent = `${activeIndex + 1} / ${total}`;
     }

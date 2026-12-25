@@ -1,4 +1,4 @@
-# Markdown Editor 总体实施路线图与验收门槛
+# TIPO 总体实施路线图与验收门槛
 
 > 依据根目录《Markdown_Editor_Development.md》（v1.0）编制。产品范围严格以该规范为唯一依据，不增加规范外功能。
 

@@ -1,9 +1,9 @@
 {
-  "name": "markdown-editor",
+  "name": "tipo",
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "轻量级 Markdown 桌面编辑器（Tauri 2 + Milkdown + 原生 TypeScript）",
+  "description": "TIPO — 轻量级 Markdown 桌面编辑器（Tauri 2 + Milkdown + 原生 TypeScript）",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
@@ -36,6 +36,7 @@
     "@codemirror/language": "6.13.1",
     "@codemirror/state": "6.7.6",
     "@codemirror/view": "6.44.5",
+    "@lezer/highlight": "1.2.5",
     "@milkdown/core": "7.27.0",
     "@milkdown/ctx": "7.27.0",
     "@milkdown/plugin-clipboard": "7.27.0",

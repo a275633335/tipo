@@ -312,7 +312,7 @@ pub fn run() {
 
     let app = builder
         .build(tauri::generate_context!())
-        .expect("error while building Markdown Editor");
+        .expect("error while building TIPO");
 
     app.run(|app_handle, event| match event {
         RunEvent::ExitRequested { api, .. } => {

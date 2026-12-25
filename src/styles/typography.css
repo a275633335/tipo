@@ -6,7 +6,7 @@
   font-size: var(--font-size-body);
   line-height: var(--line-height-body);
   color: var(--fg);
-  caret-color: var(--accent);
+  caret-color: var(--fg);
   min-height: 50vh;
 }
 
@@ -103,8 +103,11 @@
 .ProseMirror blockquote {
   margin: 0 0 var(--para-gap);
   padding: 0.05em 0 0.05em 1em;
-  border-left: 3px solid color-mix(in srgb, var(--accent) 38%, var(--border));
-  color: color-mix(in srgb, var(--fg) 85%, var(--muted-fg));
+  border-left: 4px solid #dfe2e5;
+  color: var(--muted-fg);
+}
+:root[data-theme='dark'] .ProseMirror blockquote {
+  border-left-color: var(--border-strong);
 }
 .ProseMirror blockquote > :last-child {
   margin-bottom: 0;
@@ -122,18 +125,19 @@
   text-decoration-color: color-mix(in srgb, var(--accent) 42%, transparent);
   text-underline-offset: 3px;
   border-radius: 3px;
+  transition: background-color 0.12s ease, text-decoration-color 0.12s ease;
 }
 .ProseMirror a:hover {
   text-decoration-color: var(--accent);
+  background: var(--accent-soft);
 }
 
 .ProseMirror :not(pre) > code {
   font-family: var(--font-mono);
   font-size: 0.86em;
-  background: var(--code-bg);
-  border: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+  background: var(--code-inline-bg);
   border-radius: 4px;
-  padding: 0.1em 0.35em;
+  padding: 0.12em 0.38em;
   white-space: pre-wrap;
 }
 
@@ -150,17 +154,19 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 5px 12px;
+  padding: 6px 12px;
   border-bottom: 1px solid var(--border);
   font-size: 11.5px;
   color: var(--muted-fg);
-  background: color-mix(in srgb, var(--sidebar-bg) 55%, var(--code-bg));
+  background: var(--table-head-bg);
   user-select: none;
 }
 
 .md-code-lang {
   font-family: var(--font-mono);
   font-size: 11px;
+  letter-spacing: 0.03em;
+  color: color-mix(in srgb, var(--fg) 72%, var(--muted-fg));
 }
 
 .md-code-actions {
@@ -169,16 +175,19 @@
 }
 
 .md-code-btn {
-  border: 1px solid transparent;
-  background: transparent;
+  border: 1px solid color-mix(in srgb, var(--border) 90%, transparent);
+  background: var(--bg);
   color: var(--muted-fg);
-  font-size: 11.5px;
-  padding: 1px 7px;
-  border-radius: 4px;
+  font-size: 11px;
+  line-height: 1.45;
+  padding: 1px 8px;
+  border-radius: 5px;
   cursor: pointer;
+  transition: color 0.12s ease, background-color 0.12s ease, border-color 0.12s ease;
 }
 .md-code-btn:hover {
   color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 35%, var(--border));
   background: var(--accent-soft);
 }
 
@@ -251,12 +260,11 @@
   border-collapse: separate;
   border-spacing: 0;
   width: max-content;
-  min-width: 100%;
   max-width: 100%;
   overflow-x: auto;
-  margin: 0 0 var(--para-gap);
+  margin: 0 0 calc(var(--para-gap) * 1.1);
   border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: 8px;
   table-layout: auto;
 }
 
@@ -264,7 +272,7 @@
 .ProseMirror td {
   border-right: 1px solid var(--border);
   border-bottom: 1px solid var(--border);
-  padding: 8px 12px;
+  padding: 8px 14px;
   font-size: 14.5px;
   line-height: 1.6;
   text-align: left;
@@ -282,11 +290,13 @@
   background: var(--table-head-bg);
   font-weight: 600;
 }
-.ProseMirror thead tr:first-child th:first-child {
-  border-top-left-radius: 6px;
+.ProseMirror thead tr:first-child th:first-child,
+.ProseMirror tr[data-is-header='true']:first-child th:first-child {
+  border-top-left-radius: 7px;
 }
-.ProseMirror thead tr:first-child th:last-child {
-  border-top-right-radius: 6px;
+.ProseMirror thead tr:first-child th:last-child,
+.ProseMirror tr[data-is-header='true']:first-child th:last-child {
+  border-top-right-radius: 7px;
 }
 .ProseMirror th p,
 .ProseMirror td p {
@@ -384,17 +394,23 @@
 /* 数学公式 */
 .md-math-inline {
   display: inline-block;
-  padding: 0 2px;
+  padding: 0 3px;
   border-radius: 4px;
   cursor: default;
+  transition: background-color 0.12s ease;
 }
 .md-math-block {
   display: block;
   text-align: center;
-  margin: 0.3em 0 0.9em;
-  padding: 4px 0;
-  border-radius: 6px;
+  margin: 0.4em 0 1em;
+  padding: 8px 12px;
+  border-radius: 8px;
   cursor: default;
+  transition: background-color 0.12s ease;
+}
+.md-math-inline:hover,
+.md-math-block:hover {
+  background: var(--accent-soft);
 }
 .md-math-inline .math-source,
 .md-math-block .math-source {

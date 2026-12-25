@@ -12,7 +12,7 @@ async function bootstrap(): Promise<void> {
     // 本产品是纯桌面应用：非 Tauri 运行环境中不伪造文件能力
     root.innerHTML = `
       <div class="no-bridge-notice">
-        <strong>Markdown Editor 桌面版</strong>
+        <strong>TIPO 桌面版</strong>
         当前页面未连接到桌面文件系统。请使用 <code>npm run tauri dev</code> 启动桌面应用，或构建后打开安装包。
       </div>
     `;

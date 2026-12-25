@@ -1,12 +1,14 @@
 # Markdown Editor
 
-轻量级 Markdown 桌面编辑器（参考 Typora 的所见即所得体验），基于 **Tauri 2 + Rust + TypeScript + Vite（原生 DOM/CSS）+ Milkdown（ProseMirror）**。
+**TIPO** 是一款轻量级 Markdown 桌面编辑器（参考 Typora 的所见即所得体验），基于 **Tauri 2 + Rust + TypeScript + Vite（原生 DOM/CSS）+ Milkdown（ProseMirror）**。
 
 设计取舍优先级：**编辑正确性与数据安全 > 启动速度与交互流畅度 > 排版品质 > 功能数量**。产品范围严格以根目录《[Markdown_Editor_Development.md](Markdown_Editor_Development.md)》为唯一依据：不做知识库、文件夹树、双向链接、图谱、插件市场、AI、云同步、账号、数据库、协同编辑、多标签页、PDF 导出。
 
 ---
 
 ## 下载编译好的安装包（v0.1.0）
+
+> 以下 v0.1.0 为改名前发布的历史安装包，因此下载文件名仍为 `Markdown-Editor-...`；后续版本的构建产物与安装包名称统一使用 **TIPO**。
 
 全部平台的可执行程序与安装包已上传到 GitHub Releases（无需自己编译即可安装）：
 
@@ -100,10 +102,10 @@ npm run perf
 
 ### P0
 
-- **本地文件管理**：新建、打开（系统对话框、冷启动 CLI 参数、macOS `RunEvent::Opened` 文件关联、拖入单个文件）、保存、另存为；支持 `.md`、`.markdown`、中文/空格路径。
+- **本地文件管理**：新建、打开（系统对话框、冷启动 CLI 参数、macOS `RunEvent::Opened` 文件关联、拖入单个文件）、保存、另存为；支持 `.md`、`.markdown`、中文/空格路径。侧边栏「文件」页签展示最近打开记录（按打开时间倒序持久化记忆，点击已移动或删除的文件时自动移除该记录）。
 - **所见即所得编辑**：Milkdown 原生 TS 集成，直接编辑渲染正文；支持标题 H1–H6、段落、粗斜体、删除线、有序/无序/任务列表（复选框点击切换并可撤销）、引用、分隔线、链接、图片、表格（Tab/Shift+Tab 导航）、行内代码、围栏代码块（Prism/refractor 高亮按需加载 + 语言标识 + 复制按钮）。
-- **文档大纲**：左侧默认 220px，可手动显隐；窄窗口（<900px）自动收起；从 ProseMirror 节点树（可视化）或 remark AST（源码模式）提取 H1–H6（**不用正则扫文本**，代码块内 `#` 不会误判）；重复标题按节点位置区分；点击跳转不抢占编辑器焦点、不移动光标；滚动正文联动高亮；支持折叠/展开；标题编辑后防抖 80ms 更新。
-- **精美排版与主题**：严格使用规范 4.2 设计令牌（16px / 1.8 / 段距 0.9em；H1–H6 32/26/21/18/16/14px；浅色 `#FFFFFF/#24292F`、侧栏 `#F7F8FA`、边框 `#E5E7EB`；深色 `#191B1F/#E4E7EB`、侧栏 `#15171A`、边框 `#30343B`；强调色 `#315EAA` / `#8AB4F8`）。默认跟随系统，顶栏一键切换明暗主题并在 `localStorage` 记忆。无常驻格式工具栏、无 Ribbon、无渐变装饰、无文档卡片。
+- **文档大纲**：左侧默认 240px（「文件 / 大纲」双页签，粗下划线页签样式），分隔线可拖拽调宽（记忆宽度），可手动显隐；窄窗口（<900px）自动收起；从 ProseMirror 节点树（可视化）或 remark AST（源码模式）提取 H1–H6（**不用正则扫文本**，代码块内 `#` 不会误判）；重复标题按节点位置区分；点击跳转不抢占编辑器焦点、不移动光标；滚动正文联动高亮；支持折叠/展开；标题编辑后防抖 80ms 更新。
+- **精美排版与主题**：配色与布局参照 Typora（16px / 行高 1.6；浅色正文 `#FFFFFF/#333333`、侧栏 `#FAFAFA`、边框 `#E8E8E8`、状态栏分隔线 `#DDDDDD`；深色正文 `#1E1E1E/#E0E0E0`、侧栏 `#191919`、边框 `#2D2D2D`；链接色 `#4183C4` / `#5CA0E8`）。默认跟随系统，顶栏一键切换明暗主题并在 `localStorage` 记忆。顶栏单行左侧显示文件名与菜单（无原生菜单时），右侧一键切换明暗主题；底栏左置 `<` 大纲显隐与 `</>` 源码模式切换图标，右侧显示编码、保存状态与字数/行数。无常驻格式工具栏、无 Ribbon、无渐变装饰、无文档卡片。
 - **自动保存与恢复**：
   - 有路径且修改的文档停止输入 **800ms** 后自动保存；未命名文档不自动弹保存框，而是写入恢复草稿。
   - 写入失败、冲突或外部变更时同样保留恢复副本；关闭/退出时确保待保存完成或弹窗确认。
@@ -251,8 +253,8 @@ docs/
 | 大纲更新 | ≤ 200ms | P95 **176.2ms** | ✅ |
 
 交付构建产物位置：
-- DMG 安装包：`src-tauri/target/release/bundle/dmg/Markdown Editor_0.1.0_aarch64.dmg`
-- macOS `.app`：`src-tauri/target/release/bundle/macos/Markdown Editor.app`
+- DMG 安装包：`src-tauri/target/release/bundle/dmg/TIPO_0.1.0_aarch64.dmg`
+- macOS `.app`：`src-tauri/target/release/bundle/macos/TIPO.app`
 
 报告与证据：
 - [M0 技术验证报告（含真实 Tauri 窗口冒烟结果）](docs/reports/M0-report.md)

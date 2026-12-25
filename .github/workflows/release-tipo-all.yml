@@ -1,0 +1,158 @@
+name: release-tipo-all
+
+on:
+  push:
+    tags:
+      - 'v0.1.0-tipo.*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag 标签（不存在则自动创建）
+        required: true
+        default: 'v0.1.0-tipo.1'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            name: macos
+            bundles: app,dmg
+          - os: windows-latest
+            name: windows
+            bundles: nsis
+          - os: ubuntu-24.04
+            name: linux
+            bundles: deb
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+
+      - name: Setup stable Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Rust build artifacts
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: './src-tauri -> target'
+
+      - name: Use crates.io directly on GitHub runner
+        shell: bash
+        run: |
+          if [ -f .cargo/config.toml ]; then
+            mv .cargo/config.toml .cargo/config.toml.cn-mirror-bak
+          fi
+
+      - name: Install Linux (Ubuntu 24.04) dependencies
+        if: matrix.name == 'linux'
+        shell: bash
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libwebkit2gtk-4.1-dev build-essential curl wget file \
+            libxdo-dev libssl-dev libayatana-appindicator3-dev \
+            librsvg2-dev patchelf
+
+      - name: Install npm dependencies (locked)
+        run: npm ci
+
+      - name: Frontend unit tests
+        run: npm test
+
+      - name: Build Tauri packages (${{ matrix.bundles }})
+        run: npx tauri build --bundles ${{ matrix.bundles }}
+
+      - name: Collect macOS artifacts
+        if: matrix.name == 'macos'
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p release-assets
+          ARCH="$(uname -m)"
+          APP_PATH="$(ls -d src-tauri/target/release/bundle/macos/*.app | head -n 1)"
+          cp src-tauri/target/release/bundle/dmg/*.dmg "release-assets/TIPO-0.1.0-macos-${ARCH}.dmg"
+          ditto -c -k --sequesterRsrc --keepParent "$APP_PATH" "release-assets/TIPO-0.1.0-macos-${ARCH}.app.zip"
+          BIN_NAME="$(ls "$APP_PATH/Contents/MacOS" | head -n 1)"
+          cp "$APP_PATH/Contents/MacOS/$BIN_NAME" "release-assets/TIPO-0.1.0-macos-${ARCH}-exec"
+          chmod +x "release-assets/TIPO-0.1.0-macos-${ARCH}-exec"
+
+      - name: Collect Windows artifacts
+        if: matrix.name == 'windows'
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p release-assets
+          for f in src-tauri/target/release/bundle/nsis/*-setup.exe; do
+            cp "$f" "release-assets/TIPO-0.1.0-windows-x64-setup.exe"
+            break
+          done
+
+      - name: Collect Linux artifacts
+        if: matrix.name == 'linux'
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p release-assets
+          for f in src-tauri/target/release/bundle/deb/*.deb; do
+            cp "$f" "release-assets/TIPO-0.1.0-linux-amd64.deb"
+            break
+          done
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: pkg-${{ matrix.name }}
+          path: release-assets/*
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Download all platform artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: pkg-*
+          merge-multiple: true
+          path: release-assets
+
+      - name: Compute SHA256 checksums
+        shell: bash
+        run: |
+          cd release-assets
+          sha256sum * > SHA256SUMS.txt
+          ls -lh
+
+      - name: Publish prerelease
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.tag || github.ref_name }}
+          name: TIPO ${{ inputs.tag || github.ref_name }} 三平台预览包
+          prerelease: true
+          generate_release_notes: false
+          fail_on_unmatched_files: true
+          body: |
+            TIPO 三平台自动化构建预览包（macOS arm64、Windows x64 NSIS 安装器、Ubuntu 24.04 `.deb`）。
+
+            ### 文件说明
+            - `TIPO-0.1.0-macos-*.dmg` / `.app.zip`：macOS 安装镜像与应用程序压缩包（未签名，首次打开请右键选择“打开”）。
+            - `TIPO-0.1.0-macos-*-exec`：macOS 原始 Mach-O 可执行文件（下载后如需直接运行请先执行 `chmod +x`）。
+            - `TIPO-0.1.0-windows-x64-setup.exe`：Windows NSIS 安装程序（SmartScreen 提示时点击“仍要运行”）。
+            - `TIPO-0.1.0-linux-amd64.deb`：Ubuntu 24.04 安装包（使用 `sudo apt install ./TIPO-0.1.0-linux-amd64.deb` 安装）。
+            - `SHA256SUMS.txt`：上述文件的 SHA-256 校验值。
+
+          files: release-assets/*

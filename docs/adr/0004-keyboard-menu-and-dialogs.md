@@ -8,7 +8,7 @@
 
 - **应用级快捷键**（`Cmd/Ctrl+N/O/S`、`Cmd/Ctrl+Shift+S`、`Cmd+F`、`Cmd+Option+F`（Win/Linux `Ctrl+H`）、`Cmd/Ctrl+/`、`Cmd/Ctrl+Shift+O`）只在 **Rust 原生菜单** `MenuItem::with_id` 中注册 accelerator（`src-tauri/src/menu.rs`）。原生菜单拦截按键后触发 `on_menu_event`，通过 `app.emit("menu-action", action)` 发送到前端单一监听器处理（`tauriBridge.onMenuAction` → `AppController.handleMenuAction`）。
   - 在桌面环境（`bridge.isDesktop === true`）中，前端**不再**注册这些组合键的 `keydown` 监听，从结构上杜绝“原生菜单一次 + DOM keydown 一次”的双触发。
-  - 在非桌面浏览器测试台架中，控制器启用等价的 `keydown` 监听以便自动化验证同一组 `handleMenuAction` 业务逻辑。
+  - 在非桌面浏览器测试台架中（无原生菜单栏），控制器启用等价的 `keydown` 监听并显示内嵌菜单栏回退组件（`src/components/menuBar.ts`），两者都只调用同一组 `handleMenuAction` 业务逻辑且不注册额外全局快捷键；桌面环境隐藏该内嵌菜单栏，继续由原生菜单栏单一呈现。
 - **编辑器内快捷键**（`Cmd/Ctrl+Z` 撤销、`Cmd/Ctrl+Shift+Z`（Win/Linux 兼容 `Ctrl+Y`）重做、`Cmd/Ctrl+B` 粗体、`Cmd/Ctrl+I` 斜体、Tab/Shift+Tab 表格导航）：
   - 原生“编辑”菜单的撤销/重做/粗体/斜体项**不绑定 accelerator**（点击菜单仍通过 `menu-action` 调用编辑器命令），因此按键直接由 ProseMirror keymap 接收处理，不会和 WebView 原生 `undo:` responder 或浏览器历史栈冲突。
   - Cut / Copy / Paste / Select All 使用系统 `PredefinedMenuItem`（原生 responder 与 WebView 剪贴板事件正常工作，无自定义命令竞争）。

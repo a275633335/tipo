@@ -8,6 +8,7 @@ import {
   type WriteRequest,
 } from '../document/saveCoordinator';
 import { assessRoundtrip, type CompatibilityReport } from '../document/compatibility';
+import { addRecentFile, loadRecentFiles, removeRecentFile, saveRecentFiles } from '../document/recentFiles';
 import { classifyDiskChange } from '../document/diskChange';
 import { resolveLocalImagePath, sanitizeHref, toLocalImageUrl } from '../document/urlSafety';
 import { MarkdownEditor } from '../editor/editor';
@@ -23,6 +24,7 @@ import { setMathEditHandler } from '../editor/math';
 import { extractHeadingsFromMarkdown, extractHeadingsFromProseMirror, pickActiveHeading, type HeadingItem } from '../outline/model';
 import { OutlinePanel } from '../outline/outlinePanel';
 import { FindBar } from '../components/findBar';
+import { MenuBar } from '../components/menuBar';
 import { showChoiceDialog, showPromptDialog } from '../components/modal';
 import { ThemeController, type StorageLike } from './theme';
 import { baseName, dirName, normalizeIpcError, type AppBridge } from './bridge';
@@ -32,6 +34,10 @@ import type { SourceEditor } from '../source/sourceEditor';
 
 const NARROW_BREAKPOINT = 900;
 const OUTLINE_PREF_KEY = 'md-editor.outlineVisible';
+const OUTLINE_WIDTH_KEY = 'md-editor.outlineWidth';
+const DEFAULT_OUTLINE_WIDTH = 240;
+const MIN_OUTLINE_WIDTH = 160;
+const MAX_OUTLINE_WIDTH = 480;
 const LARGE_SYNC_GATE_CHARS = 200_000;
 
 type SourceEditorCtor = typeof import('../source/sourceEditor').SourceEditor;
@@ -48,6 +54,8 @@ export class AppController {
   private readonly storage?: StorageLike;
   private outlinePanel: OutlinePanel;
   private findBar: FindBar;
+  private readonly menuBar: MenuBar;
+  private sidebarPanel: 'outline' | 'recent' = 'outline';
   private session: DocumentSession = DocumentSession.createUntitled('');
   private saveCoordinator!: SaveCoordinator;
   private visualEditor: MarkdownEditor | null = null;
@@ -59,7 +67,10 @@ export class AppController {
   private outlineUserPref = true;
   private lastNarrow = false;
   private outlineTimer: ReturnType<typeof setTimeout> | null = null;
+  private statusCountTimer: ReturnType<typeof setTimeout> | null = null;
   private scrollRaf: number | null = null;
+  private outlineLockId: string | null = null;
+  private outlineLockTimer: ReturnType<typeof setTimeout> | null = null;
   private currentHeadings: HeadingItem[] = [];
   private lastWindowTitle = '';
   private lastSaveStatus: SaveStatus = { state: 'saved' };
@@ -102,6 +113,15 @@ export class AppController {
         this.focusActiveEditor();
       },
     });
+    this.menuBar = new MenuBar(this.layout.menuBarHost, (action) => {
+      if (action === 'about') {
+        void this.showAboutDialog();
+        return;
+      }
+      void this.handleMenuAction(action);
+    });
+    this.layout.menuBarHost.hidden = this.bridge.isDesktop;
+    this.applyOutlineWidth(this.loadOutlineWidth());
     this.rebindSaveCoordinator();
   }
 
@@ -132,6 +152,7 @@ export class AppController {
     this.wireDomEvents();
     await this.wireBridgeEvents();
     this.refreshChrome();
+    this.updateStatusCounts();
     this.refreshOutlineNow();
 
     // 首屏编辑区就绪后再异步检查命令行/文件关联打开与恢复草稿，不阻塞初始可编辑时间
@@ -167,6 +188,198 @@ export class AppController {
       // ignore
     }
     return true;
+  }
+
+  private clampOutlineWidth(width: number): number {
+    const maxAllowed = Math.max(MIN_OUTLINE_WIDTH, Math.min(MAX_OUTLINE_WIDTH, window.innerWidth - 320));
+    return Math.max(MIN_OUTLINE_WIDTH, Math.min(maxAllowed, Math.round(width)));
+  }
+
+  private loadOutlineWidth(): number {
+    try {
+      const raw = (this.storage ?? localStorage).getItem(OUTLINE_WIDTH_KEY);
+      const parsed = raw ? Number(raw) : NaN;
+      if (Number.isFinite(parsed)) return this.clampOutlineWidth(parsed);
+    } catch {
+      // ignore
+    }
+    return DEFAULT_OUTLINE_WIDTH;
+  }
+
+  private applyOutlineWidth(width: number): void {
+    this.layout.shell.style.setProperty('--outline-width', `${width}px`);
+  }
+
+  private saveOutlineWidth(width: number): void {
+    try {
+      (this.storage ?? localStorage).setItem(OUTLINE_WIDTH_KEY, String(width));
+    } catch {
+      // ignore
+    }
+  }
+
+  private currentOutlineWidth(): number {
+    return this.layout.sidebar.getBoundingClientRect().width || DEFAULT_OUTLINE_WIDTH;
+  }
+
+  private wireOutlineResizer(): void {
+    const resizer = this.layout.sidebarResizer;
+    let drag: { pointerId: number; startX: number; startWidth: number } | null = null;
+
+    const finishDrag = (e: PointerEvent) => {
+      if (!drag || e.pointerId !== drag.pointerId) return;
+      drag = null;
+      resizer.classList.remove('is-dragging');
+      this.layout.shell.classList.remove('is-resizing-outline');
+      this.saveOutlineWidth(this.clampOutlineWidth(this.currentOutlineWidth()));
+      this.applyOutlineWidth(this.clampOutlineWidth(this.currentOutlineWidth()));
+      try { resizer.releasePointerCapture(e.pointerId); } catch { /* ignore */ }
+    };
+
+    resizer.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return;
+      e.preventDefault();
+      drag = { pointerId: e.pointerId, startX: e.clientX, startWidth: this.currentOutlineWidth() };
+      resizer.classList.add('is-dragging');
+      this.layout.shell.classList.add('is-resizing-outline');
+      try { resizer.setPointerCapture(e.pointerId); } catch { /* ignore */ }
+    });
+    resizer.addEventListener('pointermove', (e) => {
+      if (!drag || e.pointerId !== drag.pointerId) return;
+      const next = this.clampOutlineWidth(drag.startWidth + (e.clientX - drag.startX));
+      this.applyOutlineWidth(next);
+    });
+    resizer.addEventListener('pointerup', finishDrag);
+    resizer.addEventListener('pointercancel', finishDrag);
+    resizer.addEventListener('dblclick', () => {
+      this.applyOutlineWidth(DEFAULT_OUTLINE_WIDTH);
+      this.saveOutlineWidth(DEFAULT_OUTLINE_WIDTH);
+    });
+    resizer.addEventListener('keydown', (e) => {
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight' && e.key !== 'Home') return;
+      e.preventDefault();
+      const delta = e.key === 'Home' ? DEFAULT_OUTLINE_WIDTH - this.currentOutlineWidth() : (e.key === 'ArrowRight' ? 1 : -1) * (e.shiftKey ? 32 : 12);
+      const next = this.clampOutlineWidth(this.currentOutlineWidth() + delta);
+      this.applyOutlineWidth(next);
+      this.saveOutlineWidth(next);
+    });
+  }
+
+  private scheduleStatusCounts(): void {
+    if (this.statusCountTimer) clearTimeout(this.statusCountTimer);
+    this.statusCountTimer = setTimeout(() => {
+      this.statusCountTimer = null;
+      this.updateStatusCounts();
+    }, 120);
+  }
+
+  private updateStatusCounts(): void {
+    let text = '';
+    if (this.session.mode === 'source' && this.sourceEditor) {
+      text = this.sourceEditor.getText().replace(/\r\n/g, '\n');
+    } else if (this.visualEditor) {
+      const doc = this.visualEditor.getEditorView().state.doc;
+      text = doc.textBetween(0, doc.content.size, '\n');
+    }
+    const chars = text.replace(/\s/g, '').length;
+    const lines = text.length === 0 ? 1 : text.split('\n').length;
+    this.layout.statusCount.textContent = `${chars} 字 · ${lines} 行`;
+  }
+
+  private wireSidebarTabs(): void {
+    const { sidebarFilesTab, sidebarOutlineTab } = this.layout;
+    sidebarFilesTab.addEventListener('mousedown', (e) => e.preventDefault());
+    sidebarOutlineTab.addEventListener('mousedown', (e) => e.preventDefault());
+    sidebarFilesTab.addEventListener('click', () => this.setSidebarPanel('recent'));
+    sidebarOutlineTab.addEventListener('click', () => this.setSidebarPanel('outline'));
+  }
+
+  private setSidebarPanel(panel: 'outline' | 'recent'): void {
+    this.sidebarPanel = panel;
+    const isRecent = panel === 'recent';
+    this.layout.sidebarFilesTab.classList.toggle('is-active', isRecent);
+    this.layout.sidebarFilesTab.setAttribute('aria-selected', String(isRecent));
+    this.layout.sidebarOutlineTab.classList.toggle('is-active', !isRecent);
+    this.layout.sidebarOutlineTab.setAttribute('aria-selected', String(!isRecent));
+    this.layout.outlineList.hidden = isRecent;
+    this.layout.recentList.hidden = !isRecent;
+    if (isRecent) this.renderRecentList();
+  }
+
+  private renderRecentList(): void {
+    const root = this.layout.recentList;
+    root.replaceChildren();
+    const items = loadRecentFiles(this.storage);
+    if (items.length === 0) {
+      const empty = document.createElement('p');
+      empty.className = 'recent-empty';
+      empty.textContent = '暂无最近打开的文件';
+      root.appendChild(empty);
+      return;
+    }
+
+    for (const entry of items) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `recent-item${entry.path === this.session.path ? ' is-current' : ''}`;
+      btn.title = entry.path;
+      btn.dataset.path = entry.path;
+      if (entry.path === this.session.path) btn.setAttribute('aria-current', 'true');
+
+      const name = document.createElement('span');
+      name.className = 'recent-name';
+      name.textContent = baseName(entry.path);
+      const dir = document.createElement('span');
+      dir.className = 'recent-dir';
+      dir.textContent = dirName(entry.path) || entry.path;
+      btn.append(name, dir);
+
+      btn.addEventListener('mousedown', (e) => e.preventDefault());
+      btn.addEventListener('click', (e) => {
+        e.preventDefault();
+        void this.openRecentFile(entry.path);
+      });
+      root.appendChild(btn);
+    }
+  }
+
+  private recordRecentFile(path: string): void {
+    if (!path) return;
+    const next = addRecentFile(loadRecentFiles(this.storage), path, Date.now());
+    saveRecentFiles(next, this.storage);
+    if (this.sidebarPanel === 'recent') this.renderRecentList();
+  }
+
+  private removeRecentEntry(path: string): void {
+    const next = removeRecentFile(loadRecentFiles(this.storage), path);
+    saveRecentFiles(next, this.storage);
+    if (this.sidebarPanel === 'recent') this.renderRecentList();
+  }
+
+  private async openRecentFile(path: string): Promise<void> {
+    let missing = false;
+    try {
+      const fp = await this.bridge.checkFingerprint(path);
+      missing = fp === null;
+    } catch (rawErr) {
+      missing = normalizeIpcError(rawErr).kind === 'notFound';
+    }
+    if (missing) {
+      this.removeRecentEntry(path);
+      this.toast('文件已移动或不存在，已移除该记录');
+      return;
+    }
+    await this.openFilePath(path);
+  }
+
+  private async showAboutDialog(): Promise<void> {
+    await showChoiceDialog({
+      title: '关于 TIPO',
+      message:
+        'TIPO v0.1.0\n\n一款轻量、安全、专注写作的 Markdown 编辑器。\n追求接近 Typora 的所见即所得体验，同时严格保护原始文本与磁盘数据。\n\n支持可视化与源码双模式、大纲导航与最近打开记录、查找替换、数学公式、Mermaid 图表与代码高亮。\n\n技术栈：Tauri 2 · Milkdown · CodeMirror 6',
+      buttons: [{ label: '确定', value: 'ok', primary: true }],
+      escapeValue: 'ok',
+    });
   }
 
   private saveOutlinePref(): void {
@@ -209,8 +422,21 @@ export class AppController {
     l.outlineToggleBtn.addEventListener('click', () => this.toggleOutline());
     l.modeToggleBtn.addEventListener('click', () => void this.toggleMode());
     l.themeToggleBtn.addEventListener('click', () => this.theme.toggle());
+    this.wireOutlineResizer();
+    this.wireSidebarTabs();
 
     l.editorScroll.addEventListener('scroll', () => this.scheduleScrollSpy(), { passive: true });
+    const releaseOutlineLock = () => {
+      if (this.outlineLockId === null) return;
+      this.clearOutlineLock();
+      this.scheduleScrollSpy();
+    };
+    l.editorScroll.addEventListener('wheel', releaseOutlineLock, { passive: true });
+    l.editorScroll.addEventListener('touchstart', releaseOutlineLock, { passive: true });
+    this.unlisteners.push(() => {
+      l.editorScroll.removeEventListener('wheel', releaseOutlineLock);
+      l.editorScroll.removeEventListener('touchstart', releaseOutlineLock);
+    });
     window.addEventListener('resize', this.onWindowResize);
     this.unlisteners.push(() => window.removeEventListener('resize', this.onWindowResize));
 
@@ -532,13 +758,20 @@ export class AppController {
     );
   }
 
+  private updateModeToggleBtn(isSource: boolean): void {
+    const btn = this.layout.modeToggleBtn;
+    btn.title = isSource ? '返回可视化编辑 (Cmd/Ctrl+/)' : '切换到源码模式 (Cmd/Ctrl+/)';
+    btn.setAttribute('aria-label', isSource ? '返回可视化编辑' : '切换到源码模式');
+    btn.setAttribute('aria-pressed', String(isSource));
+  }
+
   private showVisualSurface(): void {
     const l = this.layout;
     l.shell.classList.remove('mode-source');
     l.shell.classList.add('mode-visual');
     l.visualHost.hidden = false;
     l.sourceHost.hidden = true;
-    l.modeToggleBtn.textContent = '源码';
+    this.updateModeToggleBtn(false);
   }
 
   private showSourceSurface(): void {
@@ -547,7 +780,7 @@ export class AppController {
     l.shell.classList.add('mode-source');
     l.visualHost.hidden = true;
     l.sourceHost.hidden = false;
-    l.modeToggleBtn.textContent = '可视化';
+    this.updateModeToggleBtn(true);
   }
 
   private async mountVisual(markdown: string, focusAfter: boolean): Promise<void> {
@@ -738,6 +971,7 @@ export class AppController {
     if (this.opening) return false;
     if (!alreadyConfirmedUnsaved && !(await this.ensureUnsavedHandled())) return false;
     if (this.session.path === path) {
+      this.recordRecentFile(path);
       this.focusActiveEditor();
       return true;
     }
@@ -747,9 +981,11 @@ export class AppController {
       const result = await this.bridge.readFile(path);
       const next = DocumentSession.fromReadResult(result);
       await this.applySessionDocument(next, true, 'visual');
+      if (this.session.path) this.recordRecentFile(this.session.path);
       return true;
     } catch (rawErr) {
       const err = normalizeIpcError(rawErr);
+      if (err.kind === 'notFound') this.removeRecentEntry(path);
       const detail =
         err.kind === 'notFound'
           ? '文件不存在或已被移动。'
@@ -800,6 +1036,7 @@ export class AppController {
       this.errorBanner?.remove();
       this.conflictBanner = null;
       await this.bridge.setImageRoot(dirName(target)).catch(() => {});
+      this.recordRecentFile(this.session.path ?? target);
       this.toast(`已保存到 ${baseName(target)}`);
       this.refreshOutlineNow();
       this.refreshChrome();
@@ -923,15 +1160,35 @@ export class AppController {
     // 点击大纲不抢编辑器焦点、不改选区
     if (this.session.mode === 'source' && this.sourceEditor) {
       this.sourceEditor.scrollToOffset(item.target);
+      this.lockOutlineActive(item.id);
       this.scheduleScrollSpy();
       return;
     }
     if (this.visualEditor) {
       this.visualEditor.scrollToPos(item.target, 'auto');
-      const activeId = item.id;
-      this.outlinePanel.setActiveId(activeId);
-      setTimeout(() => this.scheduleScrollSpy(), 30);
+      this.lockOutlineActive(item.id);
+      this.scheduleScrollSpy();
     }
+  }
+
+  private lockOutlineActive(id: string): void {
+    if (this.outlineLockTimer) clearTimeout(this.outlineLockTimer);
+    this.outlineLockId = id;
+    this.outlinePanel.setActiveId(id);
+    // 底部内容不足一屏时无法把倒数标题滚到顶线，锁定期内保持点击项高亮；
+    // 锁到期后不清动当前高亮，后续用户滚动会自然触发 scroll-spy 更新。
+    this.outlineLockTimer = setTimeout(() => {
+      this.outlineLockTimer = null;
+      this.outlineLockId = null;
+    }, 1000);
+  }
+
+  private clearOutlineLock(): void {
+    if (this.outlineLockTimer) {
+      clearTimeout(this.outlineLockTimer);
+      this.outlineLockTimer = null;
+    }
+    this.outlineLockId = null;
   }
 
   private scheduleOutlineRefresh(): void {
@@ -964,6 +1221,10 @@ export class AppController {
   }
 
   private updateScrollSpy(): void {
+    if (this.outlineLockId !== null) {
+      this.outlinePanel.setActiveId(this.outlineLockId);
+      return;
+    }
     if (this.currentHeadings.length === 0) return;
     if (this.session.mode === 'source' && this.sourceEditor) {
       const view = this.sourceEditor.view;
@@ -1223,11 +1484,12 @@ export class AppController {
     const s = this.session;
     const name = s.path ? baseName(s.path) : '未命名';
     l.titleText.textContent = s.readonly ? `${name}（只读）` : name;
+    l.titleText.title = s.path ?? name;
     l.dirtyDot.hidden = !s.isDirty;
     l.outlineToggleBtn.setAttribute('aria-pressed', String(this.outlineVisible));
     l.sidebar.hidden = !this.outlineVisible;
 
-    const winTitle = `${s.isDirty ? '● ' : ''}${name} — Markdown Editor`;
+    const winTitle = `${s.isDirty ? '● ' : ''}${name} — TIPO`;
     if (winTitle !== this.lastWindowTitle) {
       this.lastWindowTitle = winTitle;
       void this.bridge.setWindowTitle(winTitle).catch(() => {});
@@ -1236,26 +1498,41 @@ export class AppController {
     l.statusEncoding.textContent = s.bom ? 'UTF-8 BOM' : 'UTF-8';
     l.statusEol.textContent =
       s.eol === 'mixed'
-        ? ` · 混合换行→统一为${s.effectiveEol === 'crlf' ? 'CRLF' : 'LF'}`
+        ? `混合换行→统一为${s.effectiveEol === 'crlf' ? 'CRLF' : 'LF'}`
         : s.eol === 'crlf'
-          ? ' · CRLF'
-          : ' · LF';
-    l.statusMode.textContent = s.mode === 'source' ? ' · 源码模式' : s.readonly ? ' · 只读' : '';
+          ? 'CRLF'
+          : 'LF';
+    l.statusMode.textContent = s.mode === 'source' ? '源码模式' : s.readonly ? '只读' : '';
 
     let text = '已保存';
-    if (s.conflicted || this.lastSaveStatus.state === 'conflict') text = '外部修改冲突';
-    else if (this.lastSaveStatus.state === 'error') text = '保存失败（已保留副本）';
-    else if (this.lastSaveStatus.state === 'saving') text = '保存中…';
-    else if (s.isDirty || this.lastSaveStatus.state === 'dirty') text = '未保存更改';
+    let saveState = 'saved';
+    if (s.conflicted || this.lastSaveStatus.state === 'conflict') {
+      text = '外部修改冲突';
+      saveState = 'conflict';
+    } else if (this.lastSaveStatus.state === 'error') {
+      text = '保存失败（已保留副本）';
+      saveState = 'error';
+    } else if (this.lastSaveStatus.state === 'saving') {
+      text = '保存中…';
+      saveState = 'saving';
+    } else if (s.isDirty || this.lastSaveStatus.state === 'dirty') {
+      text = '未保存更改';
+      saveState = 'dirty';
+    }
     l.statusSave.textContent = text;
-    l.modeToggleBtn.textContent = s.mode === 'source' ? '可视化' : '源码';
+    l.statusSave.dataset.state = saveState;
+    this.updateModeToggleBtn(s.mode === 'source');
+    this.scheduleStatusCounts();
   }
 
   async destroy(): Promise<void> {
     if (this.externalCheckTimer) clearInterval(this.externalCheckTimer);
     if (this.outlineTimer) clearTimeout(this.outlineTimer);
+    if (this.statusCountTimer) clearTimeout(this.statusCountTimer);
+    if (this.outlineLockTimer) clearTimeout(this.outlineLockTimer);
     if (this.deferredAuditTimer) clearTimeout(this.deferredAuditTimer);
     if (this.toastTimer) clearTimeout(this.toastTimer);
+    this.menuBar.destroy();
     this.saveCoordinator.dispose();
     for (const u of this.unlisteners.splice(0)) u();
     this.theme.destroy();

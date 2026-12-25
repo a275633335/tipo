@@ -390,7 +390,7 @@ test('明暗主题：默认跟随系统，手动切换记忆并在重载后保�
 
   await expect.poll(() => page.evaluate(() => document.documentElement.dataset.theme)).toBe('dark');
   const darkBg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-  expect(darkBg).toBe('rgb(25, 27, 31)');
+  expect(darkBg).toBe('rgb(30, 30, 30)');
 
   await page.locator('.theme-toggle').click();
   await expect.poll(() => page.evaluate(() => document.documentElement.dataset.theme)).toBe('light');
@@ -409,7 +409,7 @@ test('明暗主题：默认跟随系统，手动切换记忆并在重载后保�
     };
   });
   expect(sizes.pSize).toBe('16px');
-  expect(Math.abs(parseFloat(sizes.pLine) - 28.8)).toBeLessThan(0.5);
+  expect(Math.abs(parseFloat(sizes.pLine) - 25.6)).toBeLessThan(0.5);
   expect(sizes.h1Size).toBe('32px');
 
   await page.reload();

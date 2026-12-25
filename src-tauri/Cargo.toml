@@ -1,8 +1,8 @@
 [package]
 name = "markdown-editor"
 version = "0.1.0"
-description = "轻量级 Markdown 桌面编辑器"
-authors = ["Markdown Editor"]
+description = "TIPO 轻量级 Markdown 桌面编辑器"
+authors = ["TIPO"]
 edition = "2021"
 rust-version = "1.92"
 

@@ -59,12 +59,12 @@ jobs:
           if (-not (Test-Path "src-tauri/target/release/markdown-editor.exe")) {
             throw "Target exe not found!"
           }
-          Copy-Item "src-tauri/target/release/markdown-editor.exe" "release-assets/Markdown-Editor-v0.1.0-windows-x64.exe" -Force
+          Copy-Item "src-tauri/target/release/markdown-editor.exe" "release-assets/TIPO-v0.1.0-windows-x64.exe" -Force
           $setup = Get-ChildItem "src-tauri/target/release/bundle/nsis/*-setup.exe" | Select-Object -First 1
           if (-not $setup) {
             throw "NSIS installer exe not found!"
           }
-          Copy-Item $setup.FullName "release-assets/Markdown-Editor-v0.1.0-windows-x64-setup.exe" -Force
+          Copy-Item $setup.FullName "release-assets/TIPO-v0.1.0-windows-x64-setup.exe" -Force
           Get-FileHash release-assets/*.exe -Algorithm SHA256 | Format-Table -AutoSize
           Get-ChildItem release-assets/*.exe | ForEach-Object {
             $bytes = [System.IO.File]::ReadAllBytes($_.FullName)[0..1]
@@ -76,15 +76,15 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.event.inputs.tag }}
-          name: Markdown Editor ${{ github.event.inputs.tag }}
+          name: TIPO ${{ github.event.inputs.tag }}
           body: |
             轻量级 Markdown 桌面编辑器构建产物。
 
             ### 下载说明
-            - **macOS（Apple Silicon / M 系列芯片）**：下载 `Markdown-Editor-v0.1.0-macos-arm64.dmg`（拖入“应用程序”安装）或 `.zip` 免安装包。首次打开若提示未验证开发者，右键选择“打开”。
+            - **macOS（Apple Silicon / M 系列芯片）**：下载 `TIPO-v0.1.0-macos-arm64.dmg`（拖入“应用程序”安装）或 `.zip` 免安装包。首次打开若提示未验证开发者，右键选择“打开”。
             - **Windows x64**：
-              - `Markdown-Editor-v0.1.0-windows-x64-setup.exe`：NSIS 安装程序（自动创建开始菜单入口并注册 `.md` 文件关联，推荐普通使用）；
-              - `Markdown-Editor-v0.1.0-windows-x64.exe`：单文件可执行程序（免安装直接运行；需系统已装 WebView2 Runtime，Windows 10/11 通常已内置）。若 Windows SmartScreen 提示，点击“仍要运行”。
+              - `TIPO-v0.1.0-windows-x64-setup.exe`：NSIS 安装程序（自动创建开始菜单入口并注册 `.md` 文件关联，推荐普通使用）；
+              - `TIPO-v0.1.0-windows-x64.exe`：单文件可执行程序（免安装直接运行；需系统已装 WebView2 Runtime，Windows 10/11 通常已内置）。若 Windows SmartScreen 提示，点击“仍要运行”。
 
             构建均已通过单元测试与文件安全测试。
           files: |

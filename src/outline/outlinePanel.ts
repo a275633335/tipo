@@ -67,7 +67,13 @@ export class OutlinePanel {
     if (this.items.length === 0) {
       const empty = document.createElement('p');
       empty.className = 'outline-empty';
-      empty.textContent = '暂无标题';
+      const title = document.createElement('span');
+      title.className = 'outline-empty-title';
+      title.textContent = '暂无标题';
+      const hint = document.createElement('span');
+      hint.className = 'outline-empty-hint';
+      hint.textContent = '文档中的 Markdown 标题会自动显示在这里';
+      empty.append(title, hint);
       this.listRoot.appendChild(empty);
       return;
     }
