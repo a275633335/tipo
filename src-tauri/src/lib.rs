@@ -268,6 +268,15 @@ pub fn run() {
             perf_probe::maybe_start(app.handle());
             let app_handle = app.handle().clone();
             if let Some(window) = app.get_webview_window("main") {
+                if let Ok(Some(monitor)) = window.current_monitor().or_else(|_| window.primary_monitor()) {
+                    let mon = monitor.size();
+                    let width = ((mon.width as f64 * 0.68).round() as u32)
+                        .clamp(960, mon.width.saturating_sub(80).max(960));
+                    let height = ((mon.height as f64 * 0.80).round() as u32)
+                        .clamp(640, mon.height.saturating_sub(80).max(640));
+                    let _ = window.set_size(tauri::Size::Physical(tauri::PhysicalSize { width, height }));
+                    let _ = window.center();
+                }
                 window.on_window_event(move |event| {
                     if let WindowEvent::CloseRequested { api, .. } = event {
                         if !app_handle
