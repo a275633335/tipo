@@ -9,7 +9,7 @@ on:
       tag:
         description: Release tag 标签（不存在则自动创建）
         required: true
-        default: 'v0.1.0-tipo.1'
+        default: 'v0.1.0-tipo.2'
 
 permissions:
   contents: write

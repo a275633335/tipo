@@ -114,13 +114,10 @@ export class AppController {
       },
     });
     this.menuBar = new MenuBar(this.layout.menuBarHost, (action) => {
-      if (action === 'about') {
-        void this.showAboutDialog();
-        return;
-      }
       void this.handleMenuAction(action);
     });
     this.layout.menuBarHost.hidden = this.bridge.isDesktop;
+    this.layout.topbar.hidden = this.bridge.isDesktop;
     this.applyOutlineWidth(this.loadOutlineWidth());
     this.rebindSaveCoordinator();
   }
@@ -1135,6 +1132,9 @@ export class AppController {
       case 'requestClose':
         await this.handleCloseRequest();
         break;
+      case 'about':
+        await this.showAboutDialog();
+        break;
     }
   }
 
@@ -1489,7 +1489,7 @@ export class AppController {
     l.outlineToggleBtn.setAttribute('aria-pressed', String(this.outlineVisible));
     l.sidebar.hidden = !this.outlineVisible;
 
-    const winTitle = `${s.isDirty ? '● ' : ''}${name} — TIPO`;
+    const winTitle = `${s.isDirty ? '● ' : ''}${name} - TIPO`;
     if (winTitle !== this.lastWindowTitle) {
       this.lastWindowTitle = winTitle;
       void this.bridge.setWindowTitle(winTitle).catch(() => {});

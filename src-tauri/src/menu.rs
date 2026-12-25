@@ -20,23 +20,27 @@ pub fn action_for_menu_id(id: &str) -> Option<&'static str> {
         "view:outline" => Some("toggleOutline"),
         "view:theme" => Some("toggleTheme"),
         "view:openDemoFolder" => None,
+        "help:about" => Some("about"),
         _ => None,
     }
 }
 
 pub fn install_native_menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<()> {
-    let app_about = PredefinedMenuItem::about(app, Some("关于 TIPO"), None)?;
-    let app_hide = PredefinedMenuItem::hide(app, Some("隐藏 TIPO"))?;
-    let app_hide_others = PredefinedMenuItem::hide_others(app, Some("隐藏其它"))?;
-    let app_quit = PredefinedMenuItem::quit(app, Some("退出 TIPO"))?;
-    let app_sep = PredefinedMenuItem::separator(app)?;
+    #[cfg(target_os = "macos")]
+    let app_menu = {
+        let app_about = PredefinedMenuItem::about(app, Some("关于 TIPO"), None)?;
+        let app_hide = PredefinedMenuItem::hide(app, Some("隐藏 TIPO"))?;
+        let app_hide_others = PredefinedMenuItem::hide_others(app, Some("隐藏其它"))?;
+        let app_quit = PredefinedMenuItem::quit(app, Some("退出 TIPO"))?;
+        let app_sep = PredefinedMenuItem::separator(app)?;
 
-    let app_menu = Submenu::with_items(
-        app,
-        "TIPO",
-        true,
-        &[&app_about, &app_sep, &app_hide, &app_hide_others, &app_sep, &app_quit],
-    )?;
+        Submenu::with_items(
+            app,
+            "TIPO",
+            true,
+            &[&app_about, &app_sep, &app_hide, &app_hide_others, &app_sep, &app_quit],
+        )?
+    };
 
     let file_new = MenuItem::with_id(app, "file:new", "新建", true, Some("CmdOrCtrl+N"))?;
     let file_open = MenuItem::with_id(app, "file:open", "打开…", true, Some("CmdOrCtrl+O"))?;
@@ -103,7 +107,15 @@ pub fn install_native_menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<()> 
         &[&view_outline, &view_source, &view_theme, &view_sep, &view_fullscreen],
     )?;
 
-    let menu = Menu::with_items(app, &[&app_menu, &file_menu, &edit_menu, &view_menu])?;
+    let help_about = MenuItem::with_id(app, "help:about", "关于 TIPO", true, None::<&str>)?;
+    let help_menu = Submenu::with_items(app, "帮助", true, &[&help_about])?;
+
+    #[cfg(target_os = "macos")]
+    let top_menus: Vec<&dyn IsMenuItem<R>> = vec![&app_menu, &file_menu, &edit_menu, &view_menu, &help_menu];
+    #[cfg(not(target_os = "macos"))]
+    let top_menus: Vec<&dyn IsMenuItem<R>> = vec![&file_menu, &edit_menu, &view_menu, &help_menu];
+
+    let menu = Menu::with_items(app, &top_menus)?;
     app.set_menu(menu)?;
     Ok(())
 }
